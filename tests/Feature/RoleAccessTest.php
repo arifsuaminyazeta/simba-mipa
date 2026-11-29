@@ -34,7 +34,9 @@ it('restricts dashboards to the authenticated user role', function () {
 
     $this->actingAs($student)
         ->get(route('dashboard.mahasiswa'))
-        ->assertOk();
+        ->assertOk()
+        ->assertSee("Halo, {$student->name}!")
+        ->assertDontSee('Halo, Surya!');
 
     $this->actingAs($student)
         ->get(route('dashboard.admin'))

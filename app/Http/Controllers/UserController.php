@@ -197,7 +197,7 @@ class UserController extends Controller
         User::create([
             ...$data,
             'role' => 'dosen_pa',
-            'academic_status' => null,
+            'academic_status' => 'aktif',
             'is_awardee' => false,
             'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
         ]);

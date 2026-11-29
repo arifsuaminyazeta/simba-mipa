@@ -6,7 +6,7 @@
 <div class="space-y-8">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
         <div>
-            <h1 class="text-2xl font-bold text-slate-800 tracking-tight">Halo, Surya!</h1>
+            <h1 class="text-2xl font-bold text-slate-800 tracking-tight">Halo, {{ auth()->user()->name }}!</h1>
             <p class="text-xs text-slate-500 mt-1">Selamat datang di portal SIMBA-MIPA. Pantau status beasiswa dan pengajuan Anda.</p>
         </div>
         <div class="flex items-center gap-2">

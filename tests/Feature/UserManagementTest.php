@@ -39,6 +39,7 @@ it('allows administrators to create lecturers and map active students', function
 
     $createdLecturer = User::query()->where('email', 'dosen.baru@example.test')->firstOrFail();
     expect($createdLecturer->role)->toBe('dosen_pa');
+    expect($createdLecturer->academic_status)->toBe('aktif');
 
     $this->actingAs($admin)
         ->get(route('users.advisees', $lecturer))
