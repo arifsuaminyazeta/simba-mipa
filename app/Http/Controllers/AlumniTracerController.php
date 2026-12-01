@@ -278,9 +278,6 @@ class AlumniTracerController extends Controller
             })
             ->when($filters['sharing'] ?? null, function ($query, $sharing) {
                 $query->where('ready_for_sharing', $sharing === 'yes');
-            })
-            ->when($filters['employment_status'] ?? null, function ($query, $status) {
-                $query->where('employment_status', $status);
             });
     }
 

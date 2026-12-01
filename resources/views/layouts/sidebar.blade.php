@@ -21,14 +21,22 @@
         : ($role === 'mahasiswa' ? 'Mahasiswa' : ($role === 'dosen_pa' ? 'Dosen PA' : 'Admin Fakultas MIPA'));
 @endphp
 
-<aside class="w-64 bg-white border-r border-slate-200/90 flex flex-col justify-between shrink-0 min-h-full">
+<aside class="w-64 bg-white border-r border-slate-200/90 flex flex-col justify-between shrink-0 h-full overflow-y-auto">
     <div class="p-5">
-        <div class="flex items-center gap-3 px-1 mb-8">
-            <img src="{{ asset('images/logo.png') }}" alt="Logo SIMBA-MIPA" class="w-10 h-10 object-contain rounded-xl shadow-xs shrink-0">
-            <div>
-                <h1 class="text-base font-bold text-slate-800 tracking-tight leading-tight">SIMBA-MIPA</h1>
-                <p class="text-[10px] font-semibold text-blue-600 uppercase tracking-wider">Beasiswa & Alumni</p>
+        <div class="flex items-center justify-between gap-2 px-1 mb-8">
+            <div class="flex items-center gap-3 min-w-0">
+                <img src="{{ asset('images/logo.png') }}" alt="Logo SIMBA-MIPA" class="w-10 h-10 object-contain rounded-xl shadow-xs shrink-0">
+                <div class="min-w-0">
+                    <h1 class="text-base font-bold text-slate-800 tracking-tight leading-tight">SIMBA-MIPA</h1>
+                    <p class="text-[10px] font-semibold text-blue-600 uppercase tracking-wider">Beasiswa & Alumni</p>
+                </div>
             </div>
+            <button type="button" id="mobile-sidebar-close" aria-label="Tutup Sidebar"
+                    class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
         </div>
 
         @if($role === 'mahasiswa')

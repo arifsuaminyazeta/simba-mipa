@@ -59,17 +59,24 @@
     }
 @endphp
 
-<header class="bg-white border-b border-slate-200/90 h-16 flex items-center justify-between px-6 lg:px-8 sticky top-0 z-30">
-    <div class="flex items-center gap-2 text-xs font-medium text-slate-500">
-        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<header class="bg-white border-b border-slate-200/90 h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-30 gap-3">
+    <div class="flex items-center gap-2.5 text-xs font-medium text-slate-500 min-w-0">
+        <button type="button" id="mobile-sidebar-open" aria-label="Buka Sidebar"
+                class="lg:hidden inline-flex items-center justify-center p-2 -ml-1 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-slate-50 transition-colors shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+        </button>
+
+        <svg class="w-4 h-4 text-slate-400 hidden sm:block shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
         </svg>
-        <span>Portal Akademik</span>
-        <span class="text-slate-300">/</span>
-        <span class="text-slate-800 font-semibold">@yield('title', 'Dashboard')</span>
+        <span class="hidden sm:inline shrink-0">Portal Akademik</span>
+        <span class="text-slate-300 hidden sm:inline">/</span>
+        <span class="text-slate-800 font-semibold truncate">@yield('title', 'Dashboard')</span>
     </div>
 
-    <div class="relative" id="notif-wrapper">
+    <div class="relative shrink-0" id="notif-wrapper">
         <button type="button" id="notif-button" class="relative p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-slate-50 transition-all">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
@@ -79,7 +86,7 @@
             @endif
         </button>
 
-        <div id="notif-dropdown" style="top: 100%; right: 0; width: 320px; margin-top: 8px;" class="hidden absolute bg-white border border-slate-200 rounded-2xl shadow-lg overflow-hidden z-50">
+        <div id="notif-dropdown" style="top: 100%; right: 0; width: 320px; max-width: calc(100vw - 2rem); margin-top: 8px;" class="hidden absolute bg-white border border-slate-200 rounded-2xl shadow-lg overflow-hidden z-50">
             <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
                 <p class="text-xs font-bold text-slate-800">Notifikasi</p>
                 <span class="text-[10px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">{{ $navItems->count() }} info</span>

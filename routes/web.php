@@ -5,13 +5,10 @@ use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ScholarshipApplicationController;
 use App\Http\Controllers\ScholarshipController;
+use App\Http\Controllers\SemesterEvaluationController;
 use App\Http\Controllers\UserController;
-use App\Models\Scholarship;
-use App\Models\SemesterEvaluation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Validation\Rule;
-use App\Http\Controllers\SemesterEvaluationController;
 
 Route::get('/', fn () => view('welcome'));
 
@@ -29,32 +26,13 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::prefix('dashboard')->name('dashboard.')->group(function () {
-        Route::get('/admin', function (Request $request) {
-            abort_unless($request->user()->role === 'admin', 403);
-
-            return view('dashboard.admin');
-        })->name('admin');
-
-        Route::get('/dosen', function (Request $request) {
-            abort_unless($request->user()->role === 'dosen_pa', 403);
-
-            return view('dashboard.dosen');
-        })->name('dosen');
-
-        Route::get('/mahasiswa', function (Request $request) {
-            abort_unless($request->user()->role === 'mahasiswa', 403);
-
-            return view('dashboard.mahasiswa');
-        })->name('mahasiswa');
+        Route::get('/admin', fn () => view('dashboard.admin'))->middleware('role:admin')->name('admin');
+        Route::get('/dosen', fn () => view('dashboard.dosen'))->middleware('role:dosen_pa')->name('dosen');
+        Route::get('/mahasiswa', fn () => view('dashboard.mahasiswa'))->middleware('role:mahasiswa')->name('mahasiswa');
     });
 
-    Route::prefix('mahasiswa')->name('mahasiswa.')->group(function () {
-        Route::get('/dashboard', function (Request $request) {
-            abort_unless($request->user()->role === 'mahasiswa', 403);
-
-            return view('dashboard.mahasiswa');
-        })->name('dashboard');
-
+    Route::prefix('mahasiswa')->middleware('role:mahasiswa')->name('mahasiswa.')->group(function () {
+        Route::get('/dashboard', fn () => view('dashboard.mahasiswa'))->name('dashboard');
         Route::get('/beasiswa', [ScholarshipController::class, 'catalog'])->name('beasiswa.katalog');
 
         Route::prefix('pendaftaran')->name('pendaftaran.')->group(function () {
@@ -69,6 +47,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/{application}/upload-sk', [ScholarshipApplicationController::class, 'uploadAcceptanceProof'])->name('upload-sk.store');
             Route::get('/{application}/rekomendasi', [ScholarshipApplicationController::class, 'downloadRecommendation'])->name('recommendation');
         });
+
         Route::get('/akademik/upload-khs', [SemesterEvaluationController::class, 'create'])->name('akademik.upload');
         Route::get('/tracer/form', [AlumniTracerController::class, 'create'])->name('tracer.form');
     });
@@ -78,7 +57,7 @@ Route::prefix('beasiswa')->name('beasiswa.')->group(function () {
     Route::get('/katalog', [ScholarshipController::class, 'catalog'])->name('katalog');
     Route::get('/show/{scholarship?}', [ScholarshipController::class, 'show'])->name('show');
 
-    Route::middleware('auth')->group(function () {
+    Route::middleware(['auth', 'role:admin'])->group(function () {
         Route::get('/', [ScholarshipController::class, 'index'])->name('index');
         Route::get('/create', [ScholarshipController::class, 'create'])->name('create');
         Route::post('/', [ScholarshipController::class, 'store'])->name('store');
@@ -88,7 +67,7 @@ Route::prefix('beasiswa')->name('beasiswa.')->group(function () {
     });
 });
 
-Route::prefix('pendaftaran')->name('pendaftaran.')->middleware('auth')->group(function () {
+Route::prefix('pendaftaran')->middleware(['auth', 'role:mahasiswa'])->name('pendaftaran.')->group(function () {
     Route::get('/', [ScholarshipApplicationController::class, 'mahasiswaIndex'])->name('index');
     Route::get('/form', [ScholarshipApplicationController::class, 'create'])->name('create');
     Route::post('/', [ScholarshipApplicationController::class, 'store'])->name('store');
@@ -101,27 +80,33 @@ Route::prefix('pendaftaran')->name('pendaftaran.')->middleware('auth')->group(fu
     Route::get('/{application}/rekomendasi', [ScholarshipApplicationController::class, 'downloadRecommendation'])->name('recommendation');
 });
 
-Route::prefix('verifikasi')->name('verifikasi.')->middleware('auth')->group(function () {
-    Route::get('/awal', [ScholarshipApplicationController::class, 'dosenIndex'])->name('awal');
-    Route::get('/akhir', [ScholarshipApplicationController::class, 'adminIndex'])->name('akhir');
+Route::prefix('verifikasi')->middleware('auth')->name('verifikasi.')->group(function () {
+    Route::get('/awal', [ScholarshipApplicationController::class, 'dosenIndex'])->middleware('role:dosen_pa')->name('awal');
+    Route::get('/akhir', [ScholarshipApplicationController::class, 'adminIndex'])->middleware('role:admin')->name('akhir');
     Route::get('/detail/{application}', [ScholarshipApplicationController::class, 'show'])->name('detail');
-    Route::post('/{application}/dosen', [ScholarshipApplicationController::class, 'verifyByDosen'])->name('dosen');
-    Route::post('/{application}/admin', [ScholarshipApplicationController::class, 'verifyByAdmin'])->name('admin');
+    Route::post('/{application}/dosen', [ScholarshipApplicationController::class, 'verifyByDosen'])->middleware('role:dosen_pa')->name('dosen');
+    Route::post('/{application}/admin', [ScholarshipApplicationController::class, 'verifyByAdmin'])->middleware('role:admin')->name('admin');
 });
 
-Route::prefix('akademik')->name('akademik.')->middleware('auth')->group(function () {
-    Route::get('/monitoring', [SemesterEvaluationController::class, 'monitoring'])->name('monitoring');
-    Route::get('/upload-khs', [SemesterEvaluationController::class, 'create'])->name('upload');
-    Route::post('/upload-khs', [SemesterEvaluationController::class, 'store'])->name('store');
-    Route::post('/evaluasi/{evaluation}/verifikasi', [SemesterEvaluationController::class, 'verify'])->name('verify');
-    Route::get('/evaluasi', [SemesterEvaluationController::class, 'index'])->name('evaluasi');
+Route::prefix('akademik')->middleware('auth')->name('akademik.')->group(function () {
+    Route::get('/monitoring', [SemesterEvaluationController::class, 'monitoring'])->middleware('role:dosen_pa')->name('monitoring');
+    Route::post('/evaluasi/{evaluation}/verifikasi', [SemesterEvaluationController::class, 'verify'])->middleware('role:dosen_pa')->name('verify');
+
+    Route::get('/upload-khs', [SemesterEvaluationController::class, 'create'])->middleware('role:mahasiswa')->name('upload');
+    Route::post('/upload-khs', [SemesterEvaluationController::class, 'store'])->middleware('role:mahasiswa')->name('store');
+
+    Route::get('/evaluasi', [SemesterEvaluationController::class, 'index'])->middleware('role:admin')->name('evaluasi');
 });
 
 Route::prefix('tracer')->name('tracer.')->group(function () {
     Route::get('/', [AlumniTracerController::class, 'publicIndex'])->name('index');
-    Route::middleware('auth')->group(function () {
+
+    Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
         Route::get('/form', [AlumniTracerController::class, 'create'])->name('form');
         Route::post('/form', [AlumniTracerController::class, 'store'])->name('store');
+    });
+
+    Route::middleware(['auth', 'role:admin'])->group(function () {
         Route::get('/rekap/export', [AlumniTracerController::class, 'export'])->name('rekap.export');
         Route::get('/rekap', [AlumniTracerController::class, 'index'])->name('rekap');
     });
@@ -130,7 +115,7 @@ Route::prefix('tracer')->name('tracer.')->group(function () {
 Route::prefix('announcements')->name('announcements.')->group(function () {
     Route::get('/', [AnnouncementController::class, 'index'])->name('index');
 
-    Route::middleware('auth')->group(function () {
+    Route::middleware(['auth', 'role:admin'])->group(function () {
         Route::get('/manage', [AnnouncementController::class, 'manage'])->name('manage');
         Route::get('/create', [AnnouncementController::class, 'create'])->name('create');
         Route::post('/', [AnnouncementController::class, 'store'])->name('store');
@@ -140,7 +125,7 @@ Route::prefix('announcements')->name('announcements.')->group(function () {
     });
 });
 
-Route::prefix('users')->name('users.')->middleware('auth')->group(function () {
+Route::prefix('users')->middleware(['auth', 'role:admin'])->name('users.')->group(function () {
     Route::get('/', [UserController::class, 'index'])->name('index');
     Route::get('/create', [UserController::class, 'create'])->name('create');
     Route::post('/', [UserController::class, 'store'])->name('store');

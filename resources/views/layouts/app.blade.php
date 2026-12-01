@@ -155,11 +155,26 @@
             min-width: 0;
             box-sizing: border-box;
         }
+        
+        @media (min-width: 1024px) {
+            #sidebar-wrapper {
+                position: static !important;
+                transform: none !important;
+            }
+            #sidebar-backdrop,
+            #mobile-sidebar-open,
+            #mobile-sidebar-close {
+                display: none !important;
+            }
+        }
     </style>
 
-    <div class="h-full flex overflow-hidden">
-        <!-- Sidebar Kiri -->
-        <div class="h-full shrink-0">
+    <div class="h-full flex overflow-hidden relative">
+        <!-- Backdrop Sidebar Mobile -->
+        <div id="sidebar-backdrop" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 lg:hidden"></div>
+
+        <!-- Sidebar Kiri (Slide-over di HP, Statis di Desktop) -->
+        <div id="sidebar-wrapper" class="fixed inset-y-0 left-0 z-50 h-full shrink-0 transform -translate-x-full transition-transform duration-200 ease-out lg:static lg:translate-x-0">
             @include('layouts.sidebar')
         </div>
 
@@ -169,12 +184,37 @@
             @include('layouts.navigation')
 
             <!-- Halaman Konten -->
-            <main class="flex-1 overflow-y-auto p-6 lg:p-8">
+            <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
                 {{ $slot ?? '' }}
                 @yield('content')
             </main>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const sidebarWrapper = document.getElementById('sidebar-wrapper');
+            const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+            const openBtn = document.getElementById('mobile-sidebar-open');
+            const closeBtn = document.getElementById('mobile-sidebar-close');
+
+            if (!sidebarWrapper) return;
+
+            function openSidebar() {
+                sidebarWrapper.classList.remove('-translate-x-full');
+                sidebarBackdrop?.classList.remove('hidden');
+            }
+
+            function closeSidebar() {
+                sidebarWrapper.classList.add('-translate-x-full');
+                sidebarBackdrop?.classList.add('hidden');
+            }
+
+            openBtn?.addEventListener('click', openSidebar);
+            closeBtn?.addEventListener('click', closeSidebar);
+            sidebarBackdrop?.addEventListener('click', closeSidebar);
+        });
+    </script>
 
 </body>
 </html>
