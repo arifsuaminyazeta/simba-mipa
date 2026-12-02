@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -19,23 +19,37 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function update(Request $request): RedirectResponse
     {
         $user = $request->user();
-        $user->fill($request->safe()->except(['avatar']));
+        $isMahasiswa = $user->role === 'mahasiswa';
 
-        if ($request->hasFile('avatar')) {
-            if ($user->avatar) {
-                Storage::disk('public')->delete($user->avatar);
-            }
+        $rules = [
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ];
 
-            $user->avatar = $request->file('avatar')->store('avatars', 'public');
+        if (! $isMahasiswa) {
+            $rules['name'] = ['required', 'string', 'max:255'];
         }
 
-        if ($user->isDirty('email')) {
+        $validated = $request->validate($rules);
+
+        if ($request->hasFile('avatar')) {
+            if ($user->avatar && Storage::disk('public')->exists($user->avatar)) {
+                Storage::disk('public')->delete($user->avatar);
+            }
+            $validated['avatar'] = $request->file('avatar')->store('avatars', 'public');
+        } else {
+            unset($validated['avatar']);
+        }
+
+        if ($user->email !== $validated['email']) {
             $user->email_verified_at = null;
         }
 
+        $user->fill($validated);
         $user->save();
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
@@ -51,7 +65,7 @@ class ProfileController extends Controller
 
         Auth::logout();
 
-        if ($user->avatar) {
+        if ($user->avatar && Storage::disk('public')->exists($user->avatar)) {
             Storage::disk('public')->delete($user->avatar);
         }
 

@@ -21,8 +21,22 @@ class RegisteredUserController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'npm' => ['required', 'string', 'max:30', 'unique:users,nim_nip'],
-            'email' => ['required', 'email', 'lowercase', 'max:255', 'unique:users,email'],
+            'npm' => [
+                'required',
+                'string',
+                'max:30',
+                'regex:/^[0-9]{10}$/',
+                'unique:users,nim_nip',
+            ],
+            'email' => [
+                'required',
+                'string',
+                'lowercase',
+                'email:rfc',
+                'max:255',
+                'regex:/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i',
+                'unique:users,email',
+            ],
             'major' => [
                 'required',
                 Rule::in(['Ilmu Komputer', 'Matematika', 'Fisika', 'Kimia', 'Biologi']),
@@ -30,8 +44,18 @@ class RegisteredUserController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'password' => ['required', 'confirmed', Rules\Password::min(8)],
         ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'npm.required' => 'NPM wajib diisi.',
+            'npm.regex' => 'NPM harus terdiri dari 10 digit angka.',
             'npm.unique' => 'NPM sudah terdaftar.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.regex' => 'Format email harus menggunakan domain yang valid (contoh: nama@domain.com).',
             'email.unique' => 'Email sudah digunakan.',
+            'major.required' => 'Program studi wajib dipilih.',
+            'major.in' => 'Program studi tidak valid.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ]);
 

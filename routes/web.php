@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AlumniTracerController;
 use App\Http\Controllers\AnnouncementController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ScholarshipApplicationController;
 use App\Http\Controllers\ScholarshipController;
@@ -26,13 +27,13 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::prefix('dashboard')->name('dashboard.')->group(function () {
-        Route::get('/admin', fn () => view('dashboard.admin'))->middleware('role:admin')->name('admin');
-        Route::get('/dosen', fn () => view('dashboard.dosen'))->middleware('role:dosen_pa')->name('dosen');
-        Route::get('/mahasiswa', fn () => view('dashboard.mahasiswa'))->middleware('role:mahasiswa')->name('mahasiswa');
+        Route::get('/admin', [DashboardController::class, 'admin'])->middleware('role:admin')->name('admin');
+        Route::get('/dosen', [DashboardController::class, 'dosen'])->middleware('role:dosen_pa')->name('dosen');
+        Route::get('/mahasiswa', [DashboardController::class, 'mahasiswa'])->middleware('role:mahasiswa')->name('mahasiswa');
     });
 
     Route::prefix('mahasiswa')->middleware('role:mahasiswa')->name('mahasiswa.')->group(function () {
-        Route::get('/dashboard', fn () => view('dashboard.mahasiswa'))->name('dashboard');
+        Route::get('/dashboard', [DashboardController::class, 'mahasiswa'])->name('dashboard');
         Route::get('/beasiswa', [ScholarshipController::class, 'catalog'])->name('beasiswa.katalog');
 
         Route::prefix('pendaftaran')->name('pendaftaran.')->group(function () {

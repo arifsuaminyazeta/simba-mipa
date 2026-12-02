@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 class SemesterEvaluationController extends Controller
 {
     private const WARNING_MARGIN = 0.25;
-    
+
     public function create(Request $request)
     {
         $user = $request->user();
@@ -91,6 +91,10 @@ class SemesterEvaluationController extends Controller
         $user = $request->user();
         abort_unless($user->role === 'dosen_pa', 403);
 
+        $search = trim((string) $request->input('search', ''));
+        $ewsFilter = $request->input('ews', 'all');
+        $verifFilter = $request->input('verif', 'all');
+
         $base = SemesterEvaluation::whereHas(
             'user',
             fn ($query) => $query->where('dosen_pa_id', $user->id)
@@ -98,10 +102,29 @@ class SemesterEvaluationController extends Controller
 
         $evaluations = (clone $base)
             ->with(['user', 'scholarship'])
+            ->when($ewsFilter !== 'all', function ($query) use ($ewsFilter) {
+                if ($ewsFilter === 'kritis') {
+                    $query->whereIn('ews_status', ['kritis', 'revoked']);
+                } else {
+                    $query->where('ews_status', $ewsFilter);
+                }
+            })
+            ->when($verifFilter !== 'all', fn ($query) => $query->where('verification_status', $verifFilter))
+            ->when($search !== '', function ($query) use ($search) {
+                $term = '%' . mb_strtolower($search) . '%';
+                $query->where(function ($q) use ($term) {
+                    $q->whereHas('user', function ($u) use ($term) {
+                        $u->whereRaw('LOWER(name) LIKE ?', [$term])
+                          ->orWhereRaw('LOWER(nim_nip) LIKE ?', [$term]);
+                    })->orWhereHas('scholarship', function ($s) use ($term) {
+                        $s->whereRaw('LOWER(name) LIKE ?', [$term]);
+                    });
+                });
+            })
             ->orderByDesc('semester_ke')
             ->latest()
             ->paginate(10)
-            ->withQueryString();
+            ->appends($request->query());
 
         $safeCount = (clone $base)->where('ews_status', 'aman')->count();
         $warningCount = (clone $base)->where('ews_status', 'warning')->count();
@@ -113,7 +136,9 @@ class SemesterEvaluationController extends Controller
             'safeCount',
             'warningCount',
             'criticalCount',
-            'totalCount'
+            'totalCount',
+            'ewsFilter',
+            'verifFilter'
         ));
     }
 
@@ -125,7 +150,10 @@ class SemesterEvaluationController extends Controller
 
         $data = $request->validate([
             'decision' => ['required', Rule::in(['verify', 'revision'])],
-            'evaluator_notes' => ['nullable', 'string', 'max:2000'],
+            'evaluator_notes' => ['nullable', 'required_if:decision,revision', 'string', 'max:2000'],
+        ], [
+            'decision.required' => 'Keputusan verifikasi KHS wajib dipilih.',
+            'evaluator_notes.required_if' => 'Catatan revisi wajib diisi jika KHS dikembalikan untuk perbaikan.',
         ]);
 
         $evaluation->update([
@@ -133,7 +161,11 @@ class SemesterEvaluationController extends Controller
             'evaluator_notes' => $data['evaluator_notes'] ?? null,
         ]);
 
-        return redirect()->route('akademik.monitoring')->with('success', 'Verifikasi KHS berhasil disimpan.');
+        $msg = $data['decision'] === 'verify'
+            ? 'KHS mahasiswa berhasil diverifikasi.'
+            : 'KHS dikembalikan kepada mahasiswa untuk revisi.';
+
+        return redirect()->route('akademik.monitoring')->with('success', $msg);
     }
 
     public function index(Request $request)

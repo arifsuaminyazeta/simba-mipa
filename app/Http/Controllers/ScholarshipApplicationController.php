@@ -29,19 +29,19 @@ class ScholarshipApplicationController extends Controller
     {
         abort_unless($request->user()?->role === 'mahasiswa', 403);
 
-        $scholarships = $this->openScholarships();
-        $latestEvaluation = $request->user()->semesterEvaluations()->latest('semester_ke')->first();
-        $latestGpa = $latestEvaluation?->ipk_score;
+        $scholarships =$this->openScholarships();
+        $latestEvaluation =$request->user()->semesterEvaluations()->latest('semester_ke')->first();
+        $latestGpa =$latestEvaluation?->ipk_score;
 
         return view('pendaftaran.create', compact('scholarships', 'latestEvaluation', 'latestGpa'));
     }
 
     public function store(Request $request)
     {
-        $user = $request->user();
+        $user =$request->user();
         abort_unless($user?->role === 'mahasiswa', 403);
 
-        $data = $request->validate([
+        $data =$request->validate([
             'scholarship_id' => ['required', 'exists:scholarships,id'],
             'gpa_score' => ['nullable', 'numeric', 'between:0,4'],
             'document_file' => ['required', 'file', 'mimes:pdf', 'max:2048'],
@@ -50,8 +50,7 @@ class ScholarshipApplicationController extends Controller
             'declaration' => ['accepted'],
         ]);
 
-        $scholarship = Scholarship::findOrFail($data['scholarship_id']);
-        $gpaScore = $this->validateEligibility($user, $scholarship, $data['gpa_score'] ?? null);
+        $scholarship = Scholarship::findOrFail($data['scholarship_id']);$gpaScore = $this->validateEligibility($user, $scholarship,$data['gpa_score'] ?? null);
 
         ScholarshipApplication::create([
             'user_id' => $user->id,
@@ -66,24 +65,24 @@ class ScholarshipApplicationController extends Controller
         return redirect()->route('pendaftaran.index')->with('success', 'Pengajuan beasiswa berhasil dikirim.');
     }
 
-    public function edit(Request $request, ScholarshipApplication $application)
+    public function edit(Request $request, ScholarshipApplication$application)
     {
-        $this->authorizeStudentApplication($request, $application);
+        $this->authorizeStudentApplication($request,$application);
         abort_unless($application->status === 'pending', 422);
 
-        $scholarships = $this->openScholarships();
-        $latestEvaluation = $request->user()->semesterEvaluations()->latest('semester_ke')->first();
-        $latestGpa = $latestEvaluation?->ipk_score;
+        $scholarships =$this->openScholarships();
+        $latestEvaluation =$request->user()->semesterEvaluations()->latest('semester_ke')->first();
+        $latestGpa =$latestEvaluation?->ipk_score;
 
         return view('pendaftaran.create', compact('application', 'scholarships', 'latestEvaluation', 'latestGpa'));
     }
 
-    public function update(Request $request, ScholarshipApplication $application)
+    public function update(Request $request, ScholarshipApplication$application)
     {
-        $user = $this->authorizeStudentApplication($request, $application);
+        $user =$this->authorizeStudentApplication($request,$application);
         abort_unless($application->status === 'pending', 422);
 
-        $data = $request->validate([
+        $data =$request->validate([
             'scholarship_id' => ['required', 'exists:scholarships,id'],
             'gpa_score' => ['nullable', 'numeric', 'between:0,4'],
             'document_file' => ['nullable', 'file', 'mimes:pdf', 'max:2048'],
@@ -93,7 +92,7 @@ class ScholarshipApplicationController extends Controller
         ]);
 
         $scholarship = Scholarship::findOrFail($data['scholarship_id']);
-        $gpaScore = $this->validateEligibility($user, $scholarship, $data['gpa_score'] ?? null, $application);
+        $gpaScore =$this->validateEligibility($user,$scholarship, $data['gpa_score'] ?? null, $application);
 
         $payload = [
             'scholarship_id' => $scholarship->id,
@@ -115,9 +114,9 @@ class ScholarshipApplicationController extends Controller
         return redirect()->route('pendaftaran.show', $application)->with('success', 'Pengajuan berhasil diperbarui.');
     }
 
-    public function destroy(Request $request, ScholarshipApplication $application)
+    public function destroy(Request $request, ScholarshipApplication$application)
     {
-        $this->authorizeStudentApplication($request, $application);
+        $this->authorizeStudentApplication($request,$application);
         abort_unless($application->status === 'pending', 422);
 
         foreach (['document_file', 'statement_file', 'motivation_file'] as $field) {
@@ -131,20 +130,20 @@ class ScholarshipApplicationController extends Controller
         return redirect()->route('pendaftaran.index')->with('success', 'Pengajuan beasiswa berhasil dibatalkan.');
     }
 
-    public function uploadForm(Request $request, ScholarshipApplication $application)
+    public function uploadForm(Request $request, ScholarshipApplication$application)
     {
-        $this->authorizeStudentApplication($request, $application);
+        $this->authorizeStudentApplication($request,$application);
         abort_unless($application->status === 'approved_by_admin', 422);
 
         return view('pendaftaran.upload', compact('application'));
     }
 
-    public function uploadAcceptanceProof(Request $request, ScholarshipApplication $application)
+    public function uploadAcceptanceProof(Request $request, ScholarshipApplication$application)
     {
-        $this->authorizeStudentApplication($request, $application);
+        $this->authorizeStudentApplication($request,$application);
         abort_unless($application->status === 'approved_by_admin', 422);
 
-        $data = $request->validate([
+        $data =$request->validate([
             'acceptance_proof_file' => ['required', 'file', 'mimes:pdf', 'max:2048'],
         ]);
 
@@ -162,51 +161,82 @@ class ScholarshipApplicationController extends Controller
         abort_unless($request->user()?->role === 'dosen_pa', 403);
 
         $dosenId = $request->user()->id;
+        $statusFilter = $request->input('status', 'all');
+        $search = trim((string) $request->input('search', ''));
+
+        $verifiedStatuses = [
+            'verified_by_dosen',
+            'approved_by_admin',
+            'rejected_by_admin',
+            'loa_submitted',
+            'awardee_confirmed',
+        ];
 
         $baseQuery = ScholarshipApplication::whereHas(
             'user',
-            fn($query) => $query->where('dosen_pa_id', $dosenId)
+            fn ($query) => $query->where('dosen_pa_id', $dosenId)
         );
 
         $applications = (clone $baseQuery)
             ->with(['user', 'scholarship'])
-            ->where('status', 'pending')
-            ->when($request->search, function ($query, $search) {
-                $query->whereHas('user', fn($query) => $query->where('name', 'like', "%{$search}%"));
+            ->when($statusFilter !== 'all', function ($query) use ($statusFilter, $verifiedStatuses) {
+                if ($statusFilter === 'pending') {
+                    $query->where('status', 'pending');
+                } elseif ($statusFilter === 'verified') {
+                    $query->whereIn('status', $verifiedStatuses);
+                } elseif ($statusFilter === 'rejected') {
+                    $query->where('status', 'rejected_by_dosen');
+                }
+            })
+            ->when($search !== '', function ($query) use ($search) {
+                $term = '%' . mb_strtolower($search) . '%';
+                $query->where(function ($q) use ($term) {
+                    $q->whereHas('user', function ($u) use ($term) {
+                        $u->whereRaw('LOWER(name) LIKE ?', [$term])
+                          ->orWhereRaw('LOWER(nim_nip) LIKE ?', [$term]);
+                    })->orWhereHas('scholarship', function ($s) use ($term) {
+                        $s->whereRaw('LOWER(name) LIKE ?', [$term]);
+                    });
+                });
             })
             ->latest()
             ->paginate(10)
-            ->withQueryString();
+            ->appends($request->query());
 
         $countPending = (clone $baseQuery)->where('status', 'pending')->count();
-        $countVerified = (clone $baseQuery)->where('status', 'verified_by_dosen')->count();
+        $countVerified = (clone $baseQuery)->whereIn('status', $verifiedStatuses)->count();
         $countRejected = (clone $baseQuery)->where('status', 'rejected_by_dosen')->count();
 
-        return view('verifikasi.awal', compact('applications', 'countPending', 'countVerified', 'countRejected'));
+        return view('verifikasi.awal', compact(
+            'applications',
+            'countPending',
+            'countVerified',
+            'countRejected',
+            'statusFilter'
+        ));
     }
 
     public function adminIndex(Request $request)
     {
         abort_unless($request->user()?->role === 'admin', 403);
 
-        $search = $request->search;
+        $search =$request->search;
         $recommendationApplications = ScholarshipApplication::with(['user', 'scholarship'])
             ->where('status', 'verified_by_dosen')
-            ->when($search, fn ($query, $term) => $query->whereHas('user', fn ($query) => $query->where('name', 'like', "%{$term}%")))
+            ->when($search, fn ($query,$term) => $query->whereHas('user', fn ($query) => $query->where('name', 'like', "\%{$term}%")))
             ->latest()
             ->paginate(10, ['*'], 'recommendations_page')
             ->withQueryString();
 
         $loaApplications = ScholarshipApplication::with(['user', 'scholarship'])
             ->where('status', 'loa_submitted')
-            ->when($search, fn ($query, $term) => $query->whereHas('user', fn ($query) => $query->where('name', 'like', "%{$term}%")))
+            ->when($search, fn ($query,$term) => $query->whereHas('user', fn ($query) => $query->where('name', 'like', "\%{$term}%")))
             ->latest()
             ->paginate(10, ['*'], 'loa_page')
             ->withQueryString();
 
         $countPending = ScholarshipApplication::whereIn('status', ['verified_by_dosen', 'loa_submitted'])->count();
-        $countApproved = ScholarshipApplication::whereIn('status', ['approved_by_admin', 'awardee_confirmed'])->count();
-        $countRejected = ScholarshipApplication::where('status', 'rejected_by_admin')->count();
+        $countApproved = ScholarshipApplication::whereIn('status', ['approved_by_admin', 'awardee_confirmed'])->count();$countRejected = ScholarshipApplication::where('status', 'rejected_by_admin')->count();
 
         return view('verifikasi.akhir', compact(
             'recommendationApplications',
@@ -217,36 +247,39 @@ class ScholarshipApplicationController extends Controller
         ));
     }
 
-    public function show(Request $request, ScholarshipApplication $application)
+    public function show(Request $request, ScholarshipApplication$application)
     {
-        $user = $request->user();
+        $user =$request->user();
         abort_unless(in_array($user?->role, ['admin', 'dosen_pa', 'mahasiswa'], true), 403);
 
         $application->load(['user', 'scholarship']);
 
         if ($user->role === 'mahasiswa') {
-            abort_unless($application->user_id === $user->id, 403);
+            abort_unless($application->user_id ===$user->id, 403);
 
             return view('pendaftaran.show', compact('application'));
         }
 
         if ($user->role === 'dosen_pa') {
-            abort_unless($application->user?->dosen_pa_id === $user->id, 403);
+            abort_unless($application->user?->dosen_pa_id ===$user->id, 403);
         }
 
         return view('verifikasi.detail', compact('application'));
     }
 
-    public function verifyByDosen(Request $request, ScholarshipApplication $application)
+    public function verifyByDosen(Request $request, ScholarshipApplication$application)
     {
-        $user = $request->user();
+        $user =$request->user();
         abort_unless($user?->role === 'dosen_pa', 403);
-        abort_unless($application->user?->dosen_pa_id === $user->id, 403);
+        abort_unless($application->user?->dosen_pa_id ===$user->id, 403);
         abort_unless($application->status === 'pending', 422);
 
-        $data = $request->validate([
+        $data =$request->validate([
             'decision' => ['required', Rule::in(['verify', 'reject'])],
-            'dosen_notes' => ['nullable', 'string', 'max:2000'],
+            'dosen_notes' => ['nullable', 'required_if:decision,reject', 'string', 'max:2000'],
+        ], [
+            'decision.required' => 'Keputusan verifikasi wajib dipilih.',
+            'dosen_notes.required_if' => 'Alasan penolakan wajib diisi pada catatan verifikasi.',
         ]);
 
         $application->update([
@@ -254,33 +287,36 @@ class ScholarshipApplicationController extends Controller
             'dosen_notes' => $data['dosen_notes'] ?? null,
         ]);
 
-        return redirect()->route('verifikasi.awal')->with('success', 'Verifikasi Dosen PA berhasil disimpan.');
+        $message =$data['decision'] === 'verify'
+            ? 'Berkas mahasiswa berhasil diverifikasi dan diteruskan ke Admin.'
+            : 'Berkas mahasiswa telah ditolak beserta catatan revisi.';
+
+        return redirect()->route('verifikasi.awal')->with('success', $message);
     }
 
-    public function verifyByAdmin(Request $request, ScholarshipApplication $application)
+    public function verifyByAdmin(Request $request, ScholarshipApplication$application)
     {
         abort_unless($request->user()?->role === 'admin', 403);
         abort_unless(in_array($application->status, ['verified_by_dosen', 'loa_submitted'], true), 422);
 
-        $data = $request->validate([
+        $data =$request->validate([
             'decision' => ['required', Rule::in(['approve', 'reject'])],
             'admin_notes' => ['nullable', 'string', 'max:2000'],
             'recommendation_letter_file' => [
-                $application->status === 'verified_by_dosen' && $request->input('decision') === 'approve' ? 'required' : 'nullable',
+                $application->status === 'verified_by_dosen' &&$request->input('decision') === 'approve' ? 'required' : 'nullable',
                 'file',
                 'mimes:pdf',
                 'max:2048',
             ],
         ]);
 
-        if ($application->status === 'verified_by_dosen') {
-            $payload = [
+        if ($application->status === 'verified_by_dosen') {$payload = [
                 'status' => $data['decision'] === 'approve' ? 'approved_by_admin' : 'rejected_by_admin',
                 'admin_notes' => $data['admin_notes'] ?? null,
             ];
 
             if ($data['decision'] === 'approve') {
-                $payload['recommendation_letter_file'] = $request->file('recommendation_letter_file')
+                $payload['recommendation_letter_file'] =$request->file('recommendation_letter_file')
                     ->store('recommendations', 'public');
             }
 
@@ -291,8 +327,7 @@ class ScholarshipApplicationController extends Controller
                     return back()->withErrors(['decision' => 'Bukti kelolosan (LoA/SK) belum diunggah.']);
                 }
 
-                DB::transaction(function () use ($application, $data) {
-                    $application->update([
+                DB::transaction(function () use ($application, $data) {$application->update([
                         'status' => 'awardee_confirmed',
                         'admin_notes' => $data['admin_notes'] ?? $application->admin_notes,
                     ]);
@@ -309,9 +344,9 @@ class ScholarshipApplicationController extends Controller
         return redirect()->route('verifikasi.akhir')->with('success', 'Keputusan Admin berhasil disimpan.');
     }
 
-    public function downloadRecommendation(Request $request, ScholarshipApplication $application)
+    public function downloadRecommendation(Request $request, ScholarshipApplication$application)
     {
-        $user = $this->authorizeStudentApplication($request, $application);
+        $user =$this->authorizeStudentApplication($request,$application);
         abort_unless(in_array($application->status, ['approved_by_admin', 'loa_submitted', 'awardee_confirmed'], true), 404);
         abort_unless($application->recommendation_letter_file, 404);
 
@@ -332,7 +367,7 @@ class ScholarshipApplicationController extends Controller
 
     private function latestGpa(User $user): ?float
     {
-        $score = $user->semesterEvaluations()
+        $score =$user->semesterEvaluations()
             ->whereNotNull('ipk_score')
             ->latest()
             ->value('ipk_score');
@@ -340,11 +375,11 @@ class ScholarshipApplicationController extends Controller
         return $score === null ? null : (float) $score;
     }
 
-    private function authorizeStudentApplication(Request $request, ScholarshipApplication $application): User
+    private function authorizeStudentApplication(Request $request, ScholarshipApplication$application): User
     {
-        $user = $request->user();
+        $user =$request->user();
         abort_unless($user?->role === 'mahasiswa', 403);
-        abort_unless($application->user_id === $user->id, 403);
+        abort_unless($application->user_id ===$user->id, 403);
 
         return $user;
     }
@@ -371,8 +406,8 @@ class ScholarshipApplicationController extends Controller
             ]);
         }
 
-        $gpa = $this->latestGpa($user) ?? $submittedGpa;
-        if ($gpa === null || $gpa < (float) $scholarship->min_gpa) {
+        $gpa =$this->latestGpa($user) ?? $submittedGpa;
+        if ($gpa === null || $gpa < (float)$scholarship->min_gpa) {
             throw ValidationException::withMessages([
                 'scholarship_id' => $gpa === null
                     ? 'IPK terbaru belum tersedia.'
@@ -380,9 +415,9 @@ class ScholarshipApplicationController extends Controller
             ]);
         }
 
-        $duplicate = ScholarshipApplication::where('user_id', $user->id)
+        $duplicate = ScholarshipApplication::where('user_id',$user->id)
             ->where('scholarship_id', $scholarship->id)
-            ->when($currentApplication, fn ($query) => $query->where('id', '!=', $currentApplication->id))
+            ->when($currentApplication, fn ($query) => $query->where('id', '!=',$currentApplication->id))
             ->exists();
 
         if ($duplicate) {
