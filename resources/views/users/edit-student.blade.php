@@ -58,13 +58,25 @@
             </div>
 
             <div>
-                <label for="student_category" class="block text-xs font-semibold text-slate-700 mb-1.5">Status mahasiswa <span class="text-rose-500">*</span></label>
+                <label for="student_category" class="block text-xs font-semibold text-slate-700 mb-1.5">Status beasiswa <span class="text-rose-500">*</span></label>
                 <select id="student_category" name="student_category" required class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500 @error('student_category') border-rose-400 @enderror">
                     <option value="umum" @selected(old('student_category', $category) === 'umum')>Mahasiswa Umum</option>
-                    <option value="awardee" @selected(old('student_category', $category) === 'awardee')>Awardee</option>
+                    <option value="awardee" @selected(old('student_category', $category) === 'awardee')>Awardee Aktif</option>
                     <option value="alumni_awardee" @selected(old('student_category', $category) === 'alumni_awardee')>Alumni Awardee</option>
                 </select>
+                <p class="text-[11px] text-slate-400 mt-1">Alumni Awardee adalah status beasiswa; mahasiswa tetap bisa berstatus aktif kuliah.</p>
                 @error('student_category') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
+                <label for="academic_status" class="block text-xs font-semibold text-slate-700 mb-1.5">Status akademik <span class="text-rose-500">*</span></label>
+                <select id="academic_status" name="academic_status" required class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500 @error('academic_status') border-rose-400 @enderror">
+                    <option value="aktif" @selected(old('academic_status', $student->academic_status ?: 'aktif') === 'aktif')>Aktif kuliah</option>
+                    <option value="cuti" @selected(old('academic_status', $student->academic_status) === 'cuti')>Cuti</option>
+                    <option value="lulus" @selected(old('academic_status', $student->academic_status) === 'lulus')>Lulus Kuliah</option>
+                </select>
+                <p class="text-[11px] text-slate-400 mt-1">Dosen PA akan dikosongkan jika status akademik diubah menjadi lulus kuliah.</p>
+                @error('academic_status') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
             </div>
 
             <div>

@@ -29,8 +29,10 @@ class AlumniTracerController extends Controller
         $tracers = AlumniTracer::query()
             ->where('ready_for_sharing', true)
             ->whereHas('user', function ($query) {
-                $query->where('is_awardee', true)
-                    ->where('academic_status', 'lulus');
+                $query->where('academic_status', 'lulus')
+                    ->where(fn ($userQuery) => $userQuery
+                        ->where('is_awardee', true)
+                        ->orWhere('is_alumni_awardee', true));
             })
             ->with('user')
             ->when($filters['search'] ?? null, function ($query, string $search) {
@@ -70,7 +72,10 @@ class AlumniTracerController extends Controller
             ->withQueryString();
 
         $awardeeAlumni = AlumniTracer::query()->whereHas('user', function ($query) {
-            $query->where('is_awardee', true)->where('academic_status', 'lulus');
+            $query->where('academic_status', 'lulus')
+                ->where(fn ($userQuery) => $userQuery
+                    ->where('is_awardee', true)
+                    ->orWhere('is_alumni_awardee', true));
         });
 
         $totalResponses = (clone $awardeeAlumni)->count();
@@ -84,8 +89,11 @@ class AlumniTracerController extends Controller
 
         $majorBreakdown = AlumniTracer::query()
             ->join('users', 'users.id', '=', 'alumni_tracers.user_id')
-            ->where('users.is_awardee', true)
             ->where('users.academic_status', 'lulus')
+            ->where(function ($query) {
+                $query->where('users.is_awardee', true)
+                    ->orWhere('users.is_alumni_awardee', true);
+            })
             ->selectRaw('users.major, count(*) as total')
             ->groupBy('users.major')
             ->orderByDesc('total')
@@ -229,7 +237,7 @@ class AlumniTracerController extends Controller
             return [false, 'Formulir tracer study terkunci karena status akademik Anda saat ini bukan "lulus".'];
         }
 
-        if (! $user->is_awardee) {
+        if (! $user->is_awardee && ! $user->is_alumni_awardee) {
             return [false, 'Formulir tracer study terkunci karena akun Anda tidak tercatat sebagai penerima beasiswa (awardee).'];
         }
 
@@ -257,7 +265,10 @@ class AlumniTracerController extends Controller
     {
         return AlumniTracer::query()
             ->whereHas('user', function ($query) {
-                $query->where('is_awardee', true)->where('academic_status', 'lulus');
+                $query->where('academic_status', 'lulus')
+                    ->where(fn ($userQuery) => $userQuery
+                        ->where('is_awardee', true)
+                        ->orWhere('is_alumni_awardee', true));
             })
             ->when($filters['search'] ?? null, function ($query, $search) {
                 $query->where(function ($query) use ($search) {

@@ -10,10 +10,12 @@
             <h1 class="text-2xl font-bold text-slate-800 tracking-tight mt-1">Manajemen Pengguna</h1>
             <p class="text-xs text-slate-500 mt-1">Kelola akun Dosen PA, status mahasiswa, dan pemetaan mahasiswa bimbingan.</p>
         </div>
-        <button type="button" onclick="document.getElementById('lecturer-create-modal').showModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            Tambah Dosen PA
-        </button>
+        @if($activeTab === 'dosen_pa')
+            <button type="button" onclick="document.getElementById('lecturer-create-modal').showModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                Tambah Dosen PA
+            </button>
+        @endif
     </div>
 
     @if(session('success'))
@@ -29,6 +31,27 @@
             {{ session('error') }}
         </div>
     @endif
+
+    <nav role="tablist" aria-label="Pilih jenis pengguna" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <a href="{{ route('users.index', ['tab' => 'dosen_pa']) }}" role="tab" aria-selected="{{ $activeTab === 'dosen_pa' ? 'true' : 'false' }}" class="flex items-center gap-3 rounded-2xl border px-5 py-4 transition-colors {{ $activeTab === 'dosen_pa' ? 'border-blue-300 bg-blue-50 text-blue-800 shadow-xs' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-slate-50' }}">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl {{ $activeTab === 'dosen_pa' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500' }}">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 14a4 4 0 100-8 4 4 0 000 8zm-7 6a7 7 0 0114 0M19 8v6m-3-3h6"/></svg>
+            </span>
+            <span>
+                <span class="block text-sm font-bold">Dosen PA</span>
+                <span class="mt-0.5 block text-[11px] {{ $activeTab === 'dosen_pa' ? 'text-blue-600' : 'text-slate-400' }}">Kelola akun dan pemetaan bimbingan</span>
+            </span>
+        </a>
+        <a href="{{ route('users.index', ['tab' => 'mahasiswa']) }}" role="tab" aria-selected="{{ $activeTab === 'mahasiswa' ? 'true' : 'false' }}" class="flex items-center gap-3 rounded-2xl border px-5 py-4 transition-colors {{ $activeTab === 'mahasiswa' ? 'border-blue-300 bg-blue-50 text-blue-800 shadow-xs' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-slate-50' }}">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl {{ $activeTab === 'mahasiswa' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500' }}">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m6-10a4 4 0 100-8 4 4 0 000 8zm10 10v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+            </span>
+            <span>
+                <span class="block text-sm font-bold">Mahasiswa</span>
+                <span class="mt-0.5 block text-[11px] {{ $activeTab === 'mahasiswa' ? 'text-blue-600' : 'text-slate-400' }}">Kelola status dan data mahasiswa</span>
+            </span>
+        </a>
+    </nav>
 
     <dialog id="lecturer-create-modal" class="m-auto w-[calc(100%-2rem)] max-w-2xl rounded-2xl border border-slate-200 bg-white p-0 text-left shadow-2xl overflow-hidden backdrop:bg-slate-900/40 backdrop:backdrop-blur-xs">
         <div class="dialog-scroll">
@@ -104,6 +127,7 @@
         </div>
     </dialog>
 
+    @if($activeTab === 'mahasiswa')
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
             <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Mahasiswa Aktif</p>
@@ -125,10 +149,11 @@
     <section class="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
         <div class="p-5 border-b border-slate-100">
             <h2 class="text-sm font-bold text-slate-800">Status Mahasiswa</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Cari dan ubah kategori akademik mahasiswa.</p>
+            <p class="text-xs text-slate-400 mt-0.5">Atur status akademik dan status beasiswa mahasiswa secara terpisah.</p>
         </div>
 
         <form method="GET" action="{{ route('users.index') }}" class="p-5 border-b border-slate-100 bg-slate-50/40">
+            <input type="hidden" name="tab" value="mahasiswa">
             <div class="flex flex-col lg:flex-row gap-3">
                 <label class="relative flex-1">
                     <span class="sr-only">Cari mahasiswa</span>
@@ -138,12 +163,12 @@
                 <select name="student_category" class="rounded-xl border-slate-200 text-xs focus:border-blue-500 focus:ring-blue-500 lg:w-52">
                     <option value="">Semua status</option>
                     <option value="umum" @selected(request('student_category') === 'umum')>Mahasiswa Umum</option>
-                    <option value="awardee" @selected(request('student_category') === 'awardee')>Awardee</option>
+                    <option value="awardee" @selected(request('student_category') === 'awardee')>Awardee Aktif</option>
                     <option value="alumni_awardee" @selected(request('student_category') === 'alumni_awardee')>Alumni Awardee</option>
                 </select>
                 <button type="submit" class="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors">Terapkan</button>
                 @if(request()->has('search') || request()->has('student_category'))
-                    <a href="{{ route('users.index') }}" class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50">Reset</a>
+                    <a href="{{ route('users.index', ['tab' => 'mahasiswa']) }}" class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50">Reset</a>
                 @endif
             </div>
         </form>
@@ -153,39 +178,81 @@
                 <thead class="bg-slate-50 text-slate-400 font-semibold uppercase tracking-wider text-[10px] border-b border-slate-100">
                     <tr>
                         <th class="px-6 py-3.5">Mahasiswa</th>
-                        <th class="px-5 py-3.5">Jurusan</th>
-                        <th class="px-5 py-3.5">Status Mahasiswa</th>
-                        <th class="px-5 py-3.5">Dosen PA</th>
+                        <th class="px-5 py-3.5 whitespace-nowrap">Status Akademik</th>
+                        <th class="px-5 py-3.5 whitespace-nowrap">Status Beasiswa</th>
+                        <th class="min-w-[150px] px-5 py-3.5 whitespace-nowrap">Jadwal Alumni</th>
+                        <th class="min-w-[150px] px-5 py-3.5 whitespace-nowrap">Dosen PA</th>
                         <th class="px-6 py-3.5 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-slate-700">
                     @forelse($students as $student)
                         @php
-                            $studentCategory = $student->academic_status === 'lulus'
-                                ? ($student->is_awardee ? 'alumni_awardee' : 'umum')
+                            $studentCategory = $student->is_alumni_awardee || ($student->is_awardee && $student->academic_status === 'lulus')
+                                ? 'alumni_awardee'
                                 : ($student->is_awardee ? 'awardee' : 'umum');
+                            $isEditingStudent = old('form_mode') === 'edit-student-'.$student->id;
+                            $studentCategoryValue = $isEditingStudent
+                                ? old('student_category', $studentCategory)
+                                : $studentCategory;
+                            $studentAcademicStatus = $isEditingStudent
+                                ? old('academic_status', $student->academic_status ?: 'aktif')
+                                : ($student->academic_status ?: 'aktif');
+                            $awardeeApplication = $student->latestConfirmedScholarshipApplication;
+                            $expectedEndDate = $awardeeApplication?->expectedEndDate();
+                            $awardDurationMonths = $awardeeApplication?->award_duration_months
+                                ?? $awardeeApplication?->scholarship?->duration_months;
                         @endphp
                         <tr class="hover:bg-slate-50/60 transition-colors">
                             <td class="px-6 py-4">
                                 <p class="font-bold text-slate-900 text-[13px]">{{ $student->name }}</p>
-                                <p class="text-[11px] text-slate-400 mt-0.5">{{ $student->nim_nip }} · {{ $student->email }}</p>
+                                <p class="mt-0.5 text-[11px] text-slate-400">{{ $student->nim_nip }}</p>
+                                <p class="text-[11px] text-slate-400">{{ $student->email }}</p>
+                                <p class="text-[11px] text-slate-400">{{ $student->major }}</p>
                             </td>
-                            <td class="px-5 py-4">{{ $student->major }}</td>
-                            <td class="px-5 py-4">
+                            <td class="px-5 py-4 whitespace-nowrap">
+                                @if($student->academic_status === 'lulus')
+                                    <span class="inline-flex px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold">Lulus Kuliah</span>
+                                @elseif($student->academic_status === 'cuti')
+                                    <span class="inline-flex px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">Cuti</span>
+                                @else
+                                    <span class="inline-flex px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">Aktif Kuliah</span>
+                                @endif
+                            </td>
+                            <td class="px-5 py-4 whitespace-nowrap">
                                 @if($studentCategory === 'awardee')
-                                    <span class="inline-flex px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">Awardee</span>
+                                    <span class="inline-flex px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">Awardee Aktif</span>
                                 @elseif($studentCategory === 'alumni_awardee')
                                     <span class="inline-flex px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-200 text-[10px] font-bold">Alumni Awardee</span>
                                 @else
                                     <span class="inline-flex px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-bold">Mahasiswa Umum</span>
                                 @endif
                             </td>
+                            <td class="px-5 py-4">
+                                @if(in_array($studentCategory, ['awardee', 'alumni_awardee'], true))
+                                    @if(! $awardeeApplication)
+                                        <span class="text-[11px] text-slate-400">Belum ada data beasiswa</span>
+                                    @elseif(! $awardeeApplication->award_start_date)
+                                        <span class="text-[11px] font-medium text-amber-600">Tanggal mulai belum diisi</span>
+                                    @elseif(! $awardDurationMonths)
+                                        <span class="text-[11px] font-medium text-amber-600">Durasi belum diatur</span>
+                                    @else
+                                        <p class="text-xs font-semibold text-slate-700">{{ $expectedEndDate->format('d M Y') }}</p>
+                                        @if($studentCategory === 'awardee' && $expectedEndDate->lessThanOrEqualTo(today()))
+                                            <p class="mt-0.5 text-[10px] font-semibold text-amber-600">Jadwal ubah ke Alumni</p>
+                                        @else
+                                            <p class="mt-0.5 text-[10px] text-slate-400">{{ $studentCategory === 'alumni_awardee' ? 'Akhir beasiswa' : 'Perkiraan akhir beasiswa' }}</p>
+                                        @endif
+                                    @endif
+                                @else
+                                    <span class="text-slate-300">—</span>
+                                @endif
+                            </td>
                             <td class="px-5 py-4 text-slate-600">{{ $student->academicAdvisor?->name ?? '-' }}</td>
                             <td class="px-6 py-4 text-right">
-                                <button type="button" onclick="document.getElementById('student-edit-modal-{{ $student->id }}').showModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 font-semibold text-[11px] hover:bg-slate-50 transition-colors">
+                                <button type="button" aria-label="Edit mahasiswa" onclick="document.getElementById('student-edit-modal-{{ $student->id }}').showModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 font-semibold text-[11px] hover:bg-slate-50 transition-colors">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                    Edit Mahasiswa
+                                    Edit
                                 </button>
                             </td>
                         </tr>
@@ -228,22 +295,55 @@
                                             <input type="text" name="phone" value="{{ $student->phone }}" maxlength="30" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
                                         </div>
                                         <div>
-                                            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Status mahasiswa <span class="text-rose-500">*</span></label>
+                                            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Status beasiswa <span class="text-rose-500">*</span></label>
                                             <select name="student_category" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
-                                                <option value="umum" @selected($studentCategory === 'umum')>Mahasiswa Umum</option>
-                                                <option value="awardee" @selected($studentCategory === 'awardee')>Awardee</option>
-                                                <option value="alumni_awardee" @selected($studentCategory === 'alumni_awardee')>Alumni Awardee</option>
+                                                <option value="umum" @selected($studentCategoryValue === 'umum')>Mahasiswa Umum</option>
+                                                <option value="awardee" @selected($studentCategoryValue === 'awardee')>Awardee Aktif</option>
+                                                <option value="alumni_awardee" @selected($studentCategoryValue === 'alumni_awardee')>Alumni Awardee</option>
                                             </select>
+                                            <p class="mt-1 text-[11px] text-slate-400">Alumni Awardee adalah status beasiswa; mahasiswa tetap bisa berstatus aktif kuliah.</p>
+                                        </div>
+                                        <div>
+                                            <label class="mb-1.5 block text-xs font-semibold text-slate-700">Status akademik <span class="text-rose-500">*</span></label>
+                                            <select name="academic_status" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
+                                                <option value="aktif" @selected($studentAcademicStatus === 'aktif')>Aktif kuliah</option>
+                                                <option value="cuti" @selected($studentAcademicStatus === 'cuti')>Cuti</option>
+                                                <option value="lulus" @selected($studentAcademicStatus === 'lulus')>Lulus Kuliah</option>
+                                            </select>
+                                            <p class="mt-1 text-[11px] text-slate-400">Dosen PA akan dikosongkan jika status akademik diubah menjadi lulus kuliah.</p>
+                                            @error('academic_status')
+                                                @if($isEditingStudent)
+                                                    <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                                                @endif
+                                            @enderror
                                         </div>
                                         <div>
                                             <label class="mb-1.5 block text-xs font-semibold text-slate-700">Dosen Pembimbing Akademik</label>
                                             <select name="dosen_pa_id" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
                                                 <option value="">Tidak ada dosen PA</option>
                                                 @foreach($lecturers as $advisor)
-                                                    <option value="{{ $advisor->id }}" @selected($student->dosen_pa_id === $advisor->id)>{{ $advisor->name }}</option>
+                                                    <option value="{{ $advisor->id }}" @selected(($isEditingStudent ? old('dosen_pa_id', $student->dosen_pa_id) : $student->dosen_pa_id) == $advisor->id)>{{ $advisor->name }}</option>
                                                 @endforeach
                                             </select>
                                         </div>
+                                        @if($awardeeApplication)
+                                            <div class="sm:col-span-2">
+                                                <label class="mb-1.5 block text-xs font-semibold text-slate-700">Tanggal mulai beasiswa</label>
+                                                <input type="date" name="award_start_date" value="{{ old('form_mode') === 'edit-student-'.$student->id ? old('award_start_date') : $awardeeApplication->award_start_date?->format('Y-m-d') }}" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
+                                                <p class="mt-1 text-[11px] text-slate-400">
+                                                    @if($awardDurationMonths)
+                                                        Durasi {{ $awardDurationMonths }} bulan; tanggal selesai dihitung otomatis.
+                                                    @else
+                                                        Atur durasi beasiswa pada menu Kelola Beasiswa untuk melihat jadwal Alumni.
+                                                    @endif
+                                                </p>
+                                                @error('award_start_date')
+                                                    @if(old('form_mode') === 'edit-student-'.$student->id)
+                                                        <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                                                    @endif
+                                                @enderror
+                                            </div>
+                                        @endif
                                         <div class="sm:col-span-2">
                                             <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                                                 <input type="checkbox" name="is_active" value="1" @checked($student->is_active) class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
@@ -272,7 +372,7 @@
                         </dialog>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-12 text-center">
+                            <td colspan="6" class="px-6 py-12 text-center">
                                 <p class="text-sm font-semibold text-slate-700">Mahasiswa tidak ditemukan</p>
                                 <p class="text-xs text-slate-400 mt-1">Ubah kata kunci atau filter status mahasiswa.</p>
                             </td>
@@ -285,7 +385,9 @@
             <div class="px-5 py-4 border-t border-slate-100">{{ $students->links() }}</div>
         @endif
     </section>
+    @endif
 
+    @if($activeTab === 'dosen_pa')
     <section class="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
         <div class="p-5 border-b border-slate-100">
             <h2 class="text-sm font-bold text-slate-800">Akun Dosen Pembimbing Akademik</h2>
@@ -447,6 +549,7 @@
             <div class="px-5 py-4 border-t border-slate-100">{{ $lecturers->links() }}</div>
         @endif
     </section>
+    @endif
 </div>
 
 @if($errors->any())

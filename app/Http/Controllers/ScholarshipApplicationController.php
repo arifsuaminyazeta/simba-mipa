@@ -299,9 +299,16 @@ class ScholarshipApplicationController extends Controller
         abort_unless($request->user()?->role === 'admin', 403);
         abort_unless(in_array($application->status, ['verified_by_dosen', 'loa_submitted'], true), 422);
 
+        $application->loadMissing('scholarship');
+
         $data =$request->validate([
             'decision' => ['required', Rule::in(['approve', 'reject'])],
             'admin_notes' => ['nullable', 'string', 'max:2000'],
+            'award_start_date' => [
+                Rule::requiredIf($application->status === 'loa_submitted' && $request->input('decision') === 'approve'),
+                'nullable',
+                'date',
+            ],
             'recommendation_letter_file' => [
                 $application->status === 'verified_by_dosen' &&$request->input('decision') === 'approve' ? 'required' : 'nullable',
                 'file',
@@ -310,28 +317,42 @@ class ScholarshipApplicationController extends Controller
             ],
         ]);
 
-        if ($application->status === 'verified_by_dosen') {$payload = [
+        if ($application->status === 'verified_by_dosen') {
+            $payload = [
                 'status' => $data['decision'] === 'approve' ? 'approved_by_admin' : 'rejected_by_admin',
                 'admin_notes' => $data['admin_notes'] ?? null,
             ];
 
             if ($data['decision'] === 'approve') {
-                $payload['recommendation_letter_file'] =$request->file('recommendation_letter_file')
+                $payload['recommendation_letter_file'] = $request->file('recommendation_letter_file')
                     ->store('recommendations', 'public');
             }
 
             $application->update($payload);
         } else {
             if ($data['decision'] === 'approve') {
+                if (! $application->scholarship->duration_months) {
+                    return back()->withErrors([
+                        'award_start_date' => 'Durasi beasiswa belum diatur. Atur durasi sebelum menetapkan Awardee.',
+                    ])->withInput();
+                }
+
                 if (! $application->acceptance_proof_file) {
                     return back()->withErrors(['decision' => 'Bukti kelolosan (LoA/SK) belum diunggah.']);
                 }
 
-                DB::transaction(function () use ($application, $data) {$application->update([
+                DB::transaction(function () use ($application, $data) {
+                    $application->update([
                         'status' => 'awardee_confirmed',
+                        'award_start_date' => $data['award_start_date'],
+                        'award_duration_months' => $application->scholarship->duration_months,
                         'admin_notes' => $data['admin_notes'] ?? $application->admin_notes,
                     ]);
-                    $application->user->update(['is_awardee' => true]);
+
+                    $application->user->update([
+                        'is_awardee' => true,
+                        'is_alumni_awardee' => false,
+                    ]);
                 });
             } else {
                 $application->update([
@@ -392,7 +413,13 @@ class ScholarshipApplicationController extends Controller
     ): float {
         if ($user->is_awardee) {
             throw ValidationException::withMessages([
-                'scholarship_id' => 'Awardee tidak dapat mendaftar beasiswa baru.',
+                'scholarship_id' => 'Awardee aktif tidak dapat mendaftar beasiswa baru.',
+            ]);
+        }
+
+        if ($user->academic_status === 'lulus') {
+            throw ValidationException::withMessages([
+                'scholarship_id' => 'Mahasiswa yang sudah lulus tidak dapat mendaftar beasiswa baru.',
             ]);
         }
 

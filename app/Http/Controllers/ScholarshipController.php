@@ -155,12 +155,14 @@ class ScholarshipController extends Controller
             'quota' => ['nullable', 'integer', 'min:1'],
             'open_date' => ['required', 'date'],
             'close_date' => ['required', 'date', 'after_or_equal:open_date'],
+            'duration_months' => ['required', 'integer', 'min:1', 'max:65535'],
             'status' => ['required', Rule::in(['open', 'closed'])],
         ]);
 
         $validated['quota'] = ($validated['quota'] ?? null) !== null && $validated['quota'] !== ''
             ? (int) $validated['quota']
             : null;
+        $validated['duration_months'] = (int) $validated['duration_months'];
 
         return $validated;
     }

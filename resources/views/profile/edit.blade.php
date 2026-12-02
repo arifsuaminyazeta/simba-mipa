@@ -10,8 +10,9 @@
         : null;
 
     $accountStatusLabel = match (true) {
-        $isMahasiswa && $user->academic_status === 'lulus' && $user->is_awardee => 'Alumni Awardee (Lulus)',
+        $isMahasiswa && $user->academic_status === 'lulus' && ($user->is_awardee || $user->is_alumni_awardee) => 'Alumni Awardee (Lulus)',
         $isMahasiswa && $user->academic_status === 'lulus' => 'Alumni (Lulus)',
+        $isMahasiswa && $user->is_alumni_awardee => 'Alumni Awardee (Masih Kuliah)',
         $isMahasiswa && $user->is_awardee => 'Awardee Aktif',
         $isMahasiswa => 'Mahasiswa Umum (' . ucfirst($user->academic_status ?: 'aktif') . ')',
         $user->role === 'dosen_pa' => 'Dosen Pembimbing Akademik',

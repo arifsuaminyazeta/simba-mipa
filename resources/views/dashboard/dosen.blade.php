@@ -243,7 +243,11 @@
                             <td class="px-6 py-4">
                                 @if($student->is_awardee)
                                     <span class="inline-flex px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                                        Awardee
+                                        Awardee Aktif
+                                    </span>
+                                @elseif($student->is_alumni_awardee)
+                                    <span class="inline-flex px-2.5 py-1 rounded-full text-[10px] font-bold bg-violet-50 text-violet-700 border border-violet-200">
+                                        Alumni Awardee
                                     </span>
                                 @else
                                     <span class="inline-flex px-2.5 py-1 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">

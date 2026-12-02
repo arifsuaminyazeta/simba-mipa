@@ -22,6 +22,7 @@ use Illuminate\Notifications\Notifiable;
     'phone',
     'academic_status',
     'is_awardee',
+    'is_alumni_awardee',
     'is_active',
     'avatar',
     'dosen_pa_id',
@@ -48,6 +49,13 @@ class User extends Authenticatable
         return $this->hasMany(ScholarshipApplication::class);
     }
 
+    public function latestConfirmedScholarshipApplication(): HasOne
+    {
+        return $this->hasOne(ScholarshipApplication::class)
+            ->where('status', 'awardee_confirmed')
+            ->latestOfMany();
+    }
+
     public function semesterEvaluations(): HasMany
     {
         return $this->hasMany(SemesterEvaluation::class);
@@ -69,6 +77,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_awardee' => 'boolean',
+            'is_alumni_awardee' => 'boolean',
             'is_active' => 'boolean',
         ];
     }

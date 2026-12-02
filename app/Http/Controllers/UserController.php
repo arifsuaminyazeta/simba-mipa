@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
@@ -22,11 +23,13 @@ class UserController extends Controller
             'search' => ['nullable', 'string', 'max:100'],
             'major' => ['nullable', Rule::in(self::MAJORS)],
             'academic_status' => ['nullable', Rule::in(self::ACADEMIC_STATUSES)],
+            'student_category' => ['nullable', Rule::in(['umum', 'awardee', 'alumni_awardee'])],
         ]);
 
         $hasStudentFilter = filled($filters['search'] ?? null)
             || filled($filters['major'] ?? null)
             || filled($filters['academic_status'] ?? null)
+            || filled($filters['student_category'] ?? null)
             || $request->filled('students_page');
 
         $activeTab = $filters['tab'] ?? ($hasStudentFilter ? 'mahasiswa' : 'dosen_pa');
@@ -43,58 +46,42 @@ class UserController extends Controller
             ->paginate(10, ['*'], 'lecturers_page')
             ->withQueryString();
 
-        $students = User::query()
+        $studentQuery = User::query()
             ->where('role', 'mahasiswa')
-            ->with('academicAdvisor')
-            ->when($filters['search'] ?? null, function ($query, string $search) {
+            ->with(['academicAdvisor', 'latestConfirmedScholarshipApplication.scholarship'])
+            ->when(filled($filters['search'] ?? null), function ($query) use ($filters) {
+                $search = trim($filters['search']);
                 $query->where(function ($subQuery) use ($search) {
-                    $subQuery->where('name', 'ilike', "%{$search}%")
-                        ->orWhere('nim_nip', 'ilike', "%{$search}%");
+                    $subQuery->where('name', 'like', "%{$search}%")
+                        ->orWhere('nim_nip', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
                 });
             })
             ->when($filters['major'] ?? null, fn ($query, string $major) => $query->where('major', $major))
             ->when($filters['academic_status'] ?? null, fn ($query, string $status) => $query->where('academic_status', $status))
-            ->orderBy('major')
-            ->orderBy('name')
-            ->paginate(10, ['*'], 'students_page')
-            ->withQueryString();
-
-        $activeStudentCount = User::query()
-            ->where('role', 'mahasiswa')
-            ->where('academic_status', 'aktif')
-            ->count();
-        $assignedStudentCount = User::query()
-            ->where('role', 'mahasiswa')
-            ->where('academic_status', 'aktif')
-            ->whereNotNull('dosen_pa_id')
-            ->count();
-        $unassignedStudentCount = $activeStudentCount - $assignedStudentCount;
-        $totalLecturerCount = User::query()->where('role', 'dosen_pa')->count();
-        $totalStudentCount = User::query()->where('role', 'mahasiswa')->count();
-
-        $studentQuery = User::query()
-            ->where('role', 'mahasiswa')
-            ->with('academicAdvisor');
-
-        if ($search = trim((string) $request->query('search'))) {
-            $studentQuery->where(function ($query) use ($search) {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('nim_nip', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+            ->when($filters['student_category'] ?? null, function ($query, string $category) {
+                if ($category === 'umum') {
+                    $query->where('is_awardee', false)
+                        ->where('is_alumni_awardee', false);
+                } elseif ($category === 'awardee') {
+                    $query->where('is_awardee', true)
+                        ->where('is_alumni_awardee', false)
+                        ->where('academic_status', '!=', 'lulus');
+                } else {
+                    $query->where(function ($subQuery) {
+                        $subQuery->where('is_alumni_awardee', true)
+                            ->orWhere(function ($legacyQuery) {
+                                $legacyQuery->where('is_awardee', true)
+                                    ->where('academic_status', 'lulus');
+                            });
+                    });
+                }
             });
-        }
 
-        if ($category = $request->query('student_category')) {
-            $studentQuery->when($category === 'umum', fn ($query) => $query
-                ->where('academic_status', 'aktif')
-                ->where('is_awardee', false))
-                ->when($category === 'awardee', fn ($query) => $query
-                    ->where('academic_status', 'aktif')
-                    ->where('is_awardee', true))
-                ->when($category === 'alumni_awardee', fn ($query) => $query
-                    ->where('academic_status', 'lulus')
-                    ->where('is_awardee', true));
-        }
+        $activeStudentQuery = (clone $studentQuery)->where('academic_status', 'aktif');
+        $activeStudentCount = (clone $activeStudentQuery)->count();
+        $assignedStudentCount = (clone $activeStudentQuery)->whereNotNull('dosen_pa_id')->count();
+        $unassignedStudentCount = $activeStudentCount - $assignedStudentCount;
 
         $students = $studentQuery
             ->orderBy('major')
@@ -103,6 +90,7 @@ class UserController extends Controller
             ->withQueryString();
 
         return view('users.index', compact(
+            'activeTab',
             'lecturers',
             'activeStudentCount',
             'assignedStudentCount',
@@ -123,8 +111,8 @@ class UserController extends Controller
             ->orderBy('name')
             ->get();
 
-        $category = $student->academic_status === 'lulus'
-            ? ($student->is_awardee ? 'alumni_awardee' : 'umum')
+        $category = $student->is_alumni_awardee || ($student->is_awardee && $student->academic_status === 'lulus')
+            ? 'alumni_awardee'
             : ($student->is_awardee ? 'awardee' : 'umum');
 
         return view('users.edit-student', compact('student', 'advisors', 'category'));
@@ -142,6 +130,8 @@ class UserController extends Controller
             'major' => ['required', Rule::in(self::MAJORS)],
             'phone' => ['nullable', 'string', 'max:30'],
             'student_category' => ['required', Rule::in(['umum', 'awardee', 'alumni_awardee'])],
+            'academic_status' => ['required', Rule::in(self::ACADEMIC_STATUSES)],
+            'award_start_date' => ['nullable', 'date'],
             'dosen_pa_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where(fn ($query) => $query
                 ->where('role', 'dosen_pa')
                 ->where('is_active', true))],
@@ -155,15 +145,46 @@ class UserController extends Controller
 
         $category = $data['student_category'];
         unset($data['student_category']);
+        if ($data['academic_status'] === 'lulus' && $category === 'awardee') {
+            $category = 'alumni_awardee';
+        }
+        $hasAwardStartDate = array_key_exists('award_start_date', $data);
+        $awardStartDate = $data['award_start_date'] ?? null;
+        unset($data['award_start_date']);
 
-        $data['academic_status'] = $category === 'alumni_awardee' ? 'lulus' : 'aktif';
-        $data['is_awardee'] = $category !== 'umum';
-        $data['dosen_pa_id'] = $category === 'alumni_awardee'
+        $data['is_awardee'] = $category === 'awardee';
+        $data['is_alumni_awardee'] = $category === 'alumni_awardee';
+        $data['dosen_pa_id'] = $data['academic_status'] === 'lulus'
             ? null
             : ($data['dosen_pa_id'] ?? null);
         $data['is_active'] = $request->boolean('is_active');
 
-        $student->update($data);
+        $awardeeApplication = null;
+
+        if ($hasAwardStartDate) {
+            $awardeeApplication = $student->latestConfirmedScholarshipApplication()
+                ->with('scholarship')
+                ->first();
+
+            if (! $awardeeApplication) {
+                throw ValidationException::withMessages([
+                    'award_start_date' => 'Tidak ditemukan pengajuan beasiswa terkonfirmasi untuk mahasiswa ini.',
+                ]);
+            }
+        }
+
+        DB::transaction(function () use ($student, $data, $hasAwardStartDate, $awardStartDate, $awardeeApplication): void {
+            $student->update($data);
+
+            if ($hasAwardStartDate && $awardeeApplication) {
+                $awardeeApplication->update([
+                    'award_start_date' => $awardStartDate,
+                    'award_duration_months' => $awardStartDate
+                        ? ($awardeeApplication->award_duration_months ?? $awardeeApplication->scholarship->duration_months)
+                        : $awardeeApplication->award_duration_months,
+                ]);
+            }
+        });
 
         return redirect()
             ->route('users.index', ['student_category' => $category])
@@ -257,9 +278,15 @@ class UserController extends Controller
             'academic_status' => ['required', Rule::in(self::ACADEMIC_STATUSES)],
         ]);
 
-        $user->update([
+        $statusChanges = [
             'academic_status' => $validated['academic_status'],
-        ]);
+            'dosen_pa_id' => $validated['academic_status'] === 'lulus' ? null : $user->dosen_pa_id,
+        ];
+        if ($validated['academic_status'] === 'lulus' && $user->is_awardee) {
+            $statusChanges['is_awardee'] = false;
+            $statusChanges['is_alumni_awardee'] = true;
+        }
+        $user->update($statusChanges);
 
         return redirect()
             ->back()

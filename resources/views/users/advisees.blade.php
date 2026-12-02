@@ -5,13 +5,16 @@
 @section('content')
 <div class="space-y-6">
     <div class="pb-4 border-b border-slate-200">
-        <a href="{{ route('users.index') }}" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-blue-600 mb-3">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-            Kembali ke manajemen pengguna
-        </a>
-        <p class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Pemetaan Dosen PA</p>
-        <h1 class="text-2xl font-bold text-slate-800 tracking-tight mt-1">{{ $dosen->name }}</h1>
-        <p class="text-xs text-slate-500 mt-1">{{ $dosen->nim_nip }} · {{ $dosen->major }} · {{ $dosen->email }}</p>
+        <div class="flex items-start gap-4">
+            <a href="{{ route('users.index') }}" aria-label="Kembali ke manajemen pengguna" title="Kembali ke manajemen pengguna" class="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-xs transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 12H5m7 7-7-7 7-7"/></svg>
+            </a>
+            <div class="min-w-0">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Pemetaan Dosen PA</p>
+                <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-800">{{ $dosen->name }}</h1>
+                <p class="mt-1 text-xs text-slate-500">{{ $dosen->nim_nip }} · {{ $dosen->major }} · {{ $dosen->email }}</p>
+            </div>
+        </div>
     </div>
 
     @if(session('success'))
@@ -51,15 +54,15 @@
                 <tbody class="divide-y divide-slate-100 text-slate-700">
                     @forelse($students as $student)
                         <tr class="hover:bg-slate-50/60 transition-colors">
-                            <td class="px-5 py-3.5 text-center">
+                            <td class="px-5 py-4 text-center">
                                 <input type="checkbox" name="student_ids[]" value="{{ $student->id }}" @checked(in_array($student->id, $assignedStudentIds)) aria-label="Pilih {{ $student->name }}" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                             </td>
-                            <td class="px-5 py-3.5">
+                            <td class="px-5 py-4">
                                 <p class="font-bold text-slate-900">{{ $student->name }}</p>
                                 <p class="text-[11px] text-slate-400 mt-0.5">{{ $student->nim_nip ?: 'NIM belum tersedia' }}</p>
                             </td>
-                            <td class="px-5 py-3.5 text-slate-600">{{ $student->major }}</td>
-                            <td class="px-5 py-3.5">
+                            <td class="px-5 py-4 text-slate-600">{{ $student->major }}</td>
+                            <td class="px-5 py-4">
                                 @if((int) $student->dosen_pa_id === $dosen->id)
                                     <span class="text-blue-700 font-semibold">Dosen ini</span>
                                 @elseif($student->academicAdvisor)

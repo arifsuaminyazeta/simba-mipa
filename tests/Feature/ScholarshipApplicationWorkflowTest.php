@@ -91,6 +91,78 @@ it('rejects an IPK below the scholarship minimum', function () {
             'declaration' => '1',
         ])
         ->assertSessionHasErrors('scholarship_id');
+});
+
+it('allows a current student alumni awardee to apply but blocks students who have graduated', function () {
+    $student = User::factory()->create([
+        'role' => 'mahasiswa',
+        'academic_status' => 'aktif',
+        'is_awardee' => false,
+        'is_alumni_awardee' => true,
+    ]);
+    $previousScholarship = Scholarship::create([
+        'name' => 'Beasiswa Sebelumnya',
+        'provider' => 'FMIPA',
+        'registration_url' => 'https://example.test/previous',
+        'min_gpa' => 3.00,
+        'quota' => 10,
+        'open_date' => today()->subYear(),
+        'close_date' => today()->subMonths(6),
+        'duration_months' => 12,
+        'status' => 'closed',
+    ]);
+    ScholarshipApplication::create([
+        'user_id' => $student->id,
+        'scholarship_id' => $previousScholarship->id,
+        'gpa_score' => 3.55,
+        'document_file' => 'applications/previous.pdf',
+        'status' => 'awardee_confirmed',
+    ]);
+    $newScholarship = Scholarship::create([
+        'name' => 'Beasiswa Baru',
+        'provider' => 'FMIPA',
+        'registration_url' => 'https://example.test/new',
+        'min_gpa' => 3.00,
+        'quota' => 10,
+        'open_date' => today()->subDay(),
+        'close_date' => today()->addMonth(),
+        'duration_months' => 12,
+        'status' => 'open',
+    ]);
+
+    $this->actingAs($student)
+        ->post(route('pendaftaran.store'), [
+            'scholarship_id' => $newScholarship->id,
+            'gpa_score' => 3.55,
+            'document_file' => UploadedFile::fake()->createWithContent('transkrip.pdf', '%PDF-1.4'),
+            'statement_file' => UploadedFile::fake()->createWithContent('pernyataan.pdf', '%PDF-1.4'),
+            'motivation_file' => UploadedFile::fake()->createWithContent('motivasi.pdf', '%PDF-1.4'),
+            'declaration' => 'yes',
+        ])
+        ->assertRedirect(route('pendaftaran.index', absolute: false));
+
+    expect(ScholarshipApplication::query()
+        ->where('user_id', $student->id)
+        ->where('scholarship_id', $newScholarship->id)
+        ->value('status'))->toBe('pending');
+
+    $graduate = User::factory()->create([
+        'role' => 'mahasiswa',
+        'academic_status' => 'lulus',
+        'is_awardee' => false,
+        'is_alumni_awardee' => true,
+    ]);
+
+    $this->actingAs($graduate)
+        ->post(route('pendaftaran.store'), [
+            'scholarship_id' => $newScholarship->id,
+            'gpa_score' => 3.55,
+            'document_file' => UploadedFile::fake()->createWithContent('transkrip.pdf', '%PDF-1.4'),
+            'statement_file' => UploadedFile::fake()->createWithContent('pernyataan.pdf', '%PDF-1.4'),
+            'motivation_file' => UploadedFile::fake()->createWithContent('motivasi.pdf', '%PDF-1.4'),
+            'declaration' => 'yes',
+        ])
+        ->assertSessionHasErrors('scholarship_id');
 
     expect(ScholarshipApplication::count())->toBe(0);
 });
@@ -145,6 +217,9 @@ it('requires a recommendation and confirms an awardee only after LoA review', fu
     $advisor = User::factory()->create(['role' => 'dosen_pa']);
     $student = User::factory()->create([
         'role' => 'mahasiswa',
+        'academic_status' => 'aktif',
+        'is_awardee' => false,
+        'is_alumni_awardee' => true,
         'dosen_pa_id' => $advisor->id,
     ]);
     $admin = User::factory()->create(['role' => 'admin']);
@@ -156,6 +231,7 @@ it('requires a recommendation and confirms an awardee only after LoA review', fu
         'quota' => 10,
         'open_date' => today()->subDay(),
         'close_date' => today()->addMonth(),
+        'duration_months' => 12,
         'status' => 'open',
     ]);
     $application = ScholarshipApplication::create([
@@ -227,8 +303,21 @@ it('requires a recommendation and confirms an awardee only after LoA review', fu
             'decision' => 'approve',
             'admin_notes' => 'LoA terverifikasi.',
         ])
+        ->assertSessionHasErrors('award_start_date');
+
+    $startDate = today()->subMonths(13)->toDateString();
+
+    $this->actingAs($admin)
+        ->post(route('verifikasi.admin', $application), [
+            'decision' => 'approve',
+            'admin_notes' => 'LoA terverifikasi.',
+            'award_start_date' => $startDate,
+        ])
         ->assertRedirect(route('verifikasi.akhir', absolute: false));
 
     expect($application->fresh()->status)->toBe('awardee_confirmed')
-        ->and($student->fresh()->is_awardee)->toBeTrue();
+        ->and($application->fresh()->award_start_date->toDateString())->toBe($startDate)
+        ->and($application->fresh()->award_duration_months)->toBe(12)
+        ->and($student->fresh()->is_awardee)->toBeTrue()
+        ->and($student->fresh()->is_alumni_awardee)->toBeFalse();
 });

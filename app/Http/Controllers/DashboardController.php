@@ -44,12 +44,21 @@ class DashboardController extends Controller
 
         $alumniAwardeesCount = User::query()
             ->where('role', 'mahasiswa')
-            ->where('is_awardee', true)
-            ->where('academic_status', 'lulus')
+            ->where(function ($query) {
+                $query->where('is_alumni_awardee', true)
+                    ->orWhere(function ($legacyQuery) {
+                        $legacyQuery->where('is_awardee', true)
+                            ->where('academic_status', 'lulus');
+                    });
+            })
             ->count();
 
         $tracerSubmittedCount = AlumniTracer::query()
-            ->whereHas('user', fn ($q) =>$q->where('is_awardee', true)->where('academic_status', 'lulus'))
+            ->whereHas('user', fn ($q) => $q
+                ->where('academic_status', 'lulus')
+                ->where(fn ($userQuery) => $userQuery
+                    ->where('is_awardee', true)
+                    ->orWhere('is_alumni_awardee', true)))
             ->count();
 
         $awardeesByMajor = User::query()
@@ -164,10 +173,15 @@ class DashboardController extends Controller
         $student =$request->user();
         abort_unless($student &&$student->role === 'mahasiswa', 403);
 
-        $isGraduated =$student->academic_status === 'lulus';
-        $isAwardee = (bool)$student->is_awardee;
+        $isGraduated = $student->academic_status === 'lulus';
+        $isAwardee = (bool) $student->is_awardee;
+        $isAlumniAwardee = (bool) $student->is_alumni_awardee;
 
-        $studentMode = match (true) {$isGraduated && $isAwardee => 'alumni_awardee',$isGraduated && ! $isAwardee => 'alumni_umum',$isAwardee => 'awardee',
+        $studentMode = match (true) {
+            $isGraduated && ($isAwardee || $isAlumniAwardee) => 'alumni_awardee',
+            $isGraduated => 'alumni_umum',
+            $isAlumniAwardee => 'alumni_awardee_active',
+            $isAwardee => 'awardee',
             default => 'mahasiswa_umum',
         };
 

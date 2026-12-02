@@ -10,6 +10,11 @@
             'bg' => 'bg-indigo-50 text-indigo-700 border-indigo-200',
             'dot' => 'bg-indigo-600',
         ],
+        'alumni_awardee_active' => [
+            'label' => 'Alumni Awardee (Masih Kuliah)',
+            'bg' => 'bg-violet-50 text-violet-700 border-violet-200',
+            'dot' => 'bg-violet-600',
+        ],
         'alumni_umum' => [
             'label' => 'Alumni (Lulus)',
             'bg' => 'bg-slate-100 text-slate-700 border-slate-200',
@@ -39,6 +44,8 @@
             <p class="text-xs text-slate-500 mt-1">
                 @if($studentMode === 'alumni_awardee')
                     Portal Alumni Awardee FMIPA Unila. Lihat arsip akademik dan perbarui data Tracer Study Anda.
+                @elseif($studentMode === 'alumni_awardee_active')
+                    Anda masih berstatus mahasiswa dan dapat mengajukan beasiswa lain selama memenuhi persyaratan.
                 @elseif($studentMode === 'awardee')
                     Pantau informasi beasiswa aktif, laporkan KHS semesteran, dan cek status Early Warning System (EWS).
                 @elseif($studentMode === 'alumni_umum')
@@ -115,6 +122,22 @@
                 </div>
                 <a href="{{ route('mahasiswa.tracer.form') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700 shrink-0">
                     <span>{{ $tracer ? 'Perbarui Tracer Study' : 'Isi Tracer Study' }}</span>
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                </a>
+            </div>
+        </div>
+    @elseif($studentMode === 'alumni_awardee_active')
+        <div class="bg-violet-50 border border-violet-200 rounded-2xl p-4 flex items-start gap-4">
+            <div class="p-2 bg-violet-600 text-white rounded-xl shrink-0 mt-0.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m6-6H6m15 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div class="flex-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h4 class="text-xs font-bold text-violet-900">Alumni Awardee · Masih Aktif Kuliah</h4>
+                    <p class="text-[11px] text-violet-700 mt-0.5">Riwayat beasiswa sebelumnya tetap tercatat. Anda dapat mengajukan beasiswa lain selama status akademik belum lulus dan memenuhi persyaratan.</p>
+                </div>
+                <a href="{{ route('mahasiswa.beasiswa.katalog') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-violet-600 text-white rounded-xl text-xs font-semibold hover:bg-violet-700 shrink-0">
+                    <span>Lihat Katalog Beasiswa</span>
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                 </a>
             </div>
@@ -328,11 +351,11 @@
         <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <h2 class="text-sm font-bold text-slate-800">
-                    {{ in_array($studentMode, ['awardee', 'alumni_awardee', 'alumni_umum'], true) ? 'Riwayat Pengajuan Beasiswa Anda' : 'Status Pengajuan Rekomendasi Beasiswa Anda' }}
+                    {{ in_array($studentMode, ['awardee', 'alumni_awardee', 'alumni_awardee_active', 'alumni_umum'], true) ? 'Riwayat Pengajuan Beasiswa Anda' : 'Status Pengajuan Rekomendasi Beasiswa Anda' }}
                 </h2>
                 <p class="text-xs text-slate-400">Tahapan verifikasi berkas oleh Dosen Pembimbing Akademik dan Subbag Kemahasiswaan FMIPA.</p>
             </div>
-            @if($studentMode === 'mahasiswa_umum')
+            @if(in_array($studentMode, ['mahasiswa_umum', 'alumni_awardee_active'], true))
                 <a href="{{ route('mahasiswa.beasiswa.katalog') }}" class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors shrink-0">
                     + Ajukan Rekomendasi Baru
                 </a>
@@ -423,7 +446,7 @@
                         </a>
 
                         <div class="flex flex-wrap items-center gap-2">
-                            @if($status === 'pending' && $studentMode === 'mahasiswa_umum')
+                            @if($status === 'pending' && in_array($studentMode, ['mahasiswa_umum', 'alumni_awardee_active'], true))
                                 <a href="{{ route('mahasiswa.pendaftaran.edit', $application) }}" class="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50">
                                     Ubah Draf
                                 </a>
@@ -442,7 +465,7 @@
                                 </a>
                             @endif
 
-                            @if($status === 'approved' && $studentMode === 'mahasiswa_umum')
+                            @if($status === 'approved' && in_array($studentMode, ['mahasiswa_umum', 'alumni_awardee_active'], true))
                                 <a href="{{ route('mahasiswa.pendaftaran.upload', $application) }}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">
                                     Unggah Bukti LoA / SK
                                 </a>
@@ -454,7 +477,7 @@
                 <div class="text-center py-8">
                     <p class="text-xs font-semibold text-slate-700">Belum ada pengajuan surat rekomendasi beasiswa</p>
                     <p class="text-[11px] text-slate-400 mt-1">
-                        {{ $studentMode === 'mahasiswa_umum' ? 'Mulai eksplorasi katalog beasiswa FMIPA untuk mengajukan surat rekomendasi.' : 'Tidak ada riwayat pengajuan rekomendasi yang tercatat pada akun Anda.' }}
+                        {{ in_array($studentMode, ['mahasiswa_umum', 'alumni_awardee_active'], true) ? 'Mulai eksplorasi katalog beasiswa FMIPA untuk mengajukan surat rekomendasi.' : 'Tidak ada riwayat pengajuan rekomendasi yang tercatat pada akun Anda.' }}
                     </p>
                 </div>
             @endforelse
