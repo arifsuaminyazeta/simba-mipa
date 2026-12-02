@@ -9,7 +9,7 @@
 @endphp
 
 <div class="space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-6 border-b border-slate-200">
         <div>
             <h1 class="text-2xl font-bold text-slate-800 tracking-tight">Early Warning System (EWS) Akademik</h1>
             <p class="text-xs text-slate-500 mt-1">Pantau tren dan stabilitas IPK mahasiswa bimbingan penerima beasiswa untuk mencegah sanksi evaluasi mitra.</p>
@@ -37,14 +37,14 @@
         </div>
     @endif
 
-    <!-- Ringkasan Status EWS (Klik untuk quick-filter) -->
+    <!-- Ringkasan Status EWS (3 Kartu, Ukuran Angka & "Laporan" Sama Besar Seperti Dashboard) -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
         <a href="{{ route('akademik.monitoring', ['ews' => $activeEws === 'aman' ? 'all' : 'aman', 'verif' => $activeVerif, 'search' => request('search')]) }}"
            class="bg-white border {{ $activeEws === 'aman' ? 'border-emerald-400 ring-2 ring-emerald-100' : 'border-slate-200/90 hover:border-slate-300' }} rounded-2xl p-5 shadow-xs flex items-center justify-between transition">
             <div>
                 <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Status Aman</p>
-                <h3 class="text-2xl font-extrabold text-emerald-600 mt-1">{{ number_format($safeCount, 0, ',', '.') }} <span class="text-xs font-semibold text-emerald-700">Laporan</span></h3>
-                <p class="text-[11px] text-emerald-600 mt-1">IPK di atas ambang batas aman</p>
+                <h3 class="text-2xl font-extrabold text-emerald-600 mt-1">{{ number_format($safeCount, 0, ',', '.') }} Laporan</h3>
+                <p class="text-xs text-emerald-600 font-semibold mt-1">IPK di atas ambang batas aman</p>
             </div>
             <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -55,8 +55,8 @@
            class="bg-white border {{ $activeEws === 'warning' ? 'border-amber-400 ring-2 ring-amber-100' : 'border-slate-200/90 hover:border-slate-300' }} rounded-2xl p-5 shadow-xs flex items-center justify-between transition">
             <div>
                 <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Peringatan / Warning</p>
-                <h3 class="text-2xl font-extrabold text-amber-600 mt-1">{{ number_format($warningCount, 0, ',', '.') }} <span class="text-xs font-semibold text-amber-700">Laporan</span></h3>
-                <p class="text-[11px] text-amber-600 font-medium mt-1">Mendekati ambang batas minimal</p>
+                <h3 class="text-2xl font-extrabold text-amber-600 mt-1">{{ number_format($warningCount, 0, ',', '.') }} Laporan</h3>
+                <p class="text-xs text-amber-600 font-semibold mt-1">Mendekati ambang batas minimal</p>
             </div>
             <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
@@ -67,8 +67,8 @@
            class="bg-white border {{ $activeEws === 'kritis' ? 'border-rose-400 ring-2 ring-rose-100' : 'border-slate-200/90 hover:border-slate-300' }} rounded-2xl p-5 shadow-xs flex items-center justify-between transition">
             <div>
                 <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Kritis / Bahaya</p>
-                <h3 class="text-2xl font-extrabold text-rose-600 mt-1">{{ number_format($criticalCount, 0, ',', '.') }} <span class="text-xs font-semibold text-rose-700">Laporan</span></h3>
-                <p class="text-[11px] text-rose-600 font-medium mt-1">IPK di bawah syarat beasiswa</p>
+                <h3 class="text-2xl font-extrabold text-rose-600 mt-1">{{ number_format($criticalCount, 0, ',', '.') }} Laporan</h3>
+                <p class="text-xs text-rose-600 font-semibold mt-1">IPK di bawah syarat beasiswa</p>
             </div>
             <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
@@ -77,15 +77,13 @@
     </div>
 
     <!-- Tabel Monitoring Mahasiswa Bimbingan -->
-    <div class="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
-        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden mt-8">
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
             <div>
                 <h2 class="text-sm font-bold text-slate-800">Daftar Mahasiswa Bimbingan Penerima Beasiswa</h2>
                 <p class="text-xs text-slate-400 mt-0.5">Pantau evaluasi berkala dan lakukan verifikasi KHS anak bimbingan Anda.</p>
             </div>
-            <span class="text-xs font-semibold px-3 py-1 rounded-lg bg-slate-100 text-slate-600 self-start sm:self-auto">
-                Total: {{ number_format($totalCount, 0, ',', '.') }} Evaluasi
-            </span>
+            <span class="text-xs font-semibold px-3 py-1 rounded-lg bg-slate-100 text-slate-600">Total: {{ number_format($totalCount, 0, ',', '.') }} Evaluasi</span>
         </div>
 
         <!-- Bar Filter & Live Search -->
@@ -104,7 +102,7 @@
                 </div>
 
                 <select id="ews-status-select" name="ews"
-                    class="min-w-[175px] border border-slate-200 rounded-xl pl-4 pr-10 py-2.5 text-xs sm:text-sm bg-white text-slate-700 outline-none focus:border-blue-600 transition">
+                    class="min-w-[180px] border border-slate-200 rounded-xl pl-4 pr-10 py-2.5 text-xs sm:text-sm bg-white text-slate-700 outline-none focus:border-blue-600 transition">
                     <option value="all" {{ $activeEws === 'all' ? 'selected' : '' }}>Semua Indikator EWS</option>
                     <option value="aman" {{ $activeEws === 'aman' ? 'selected' : '' }}>Aman & Stabil</option>
                     <option value="warning" {{ $activeEws === 'warning' ? 'selected' : '' }}>Perlu Perhatian</option>
@@ -229,31 +227,29 @@
                                     <!-- Dialog Modal Verifikasi KHS -->
                                     <dialog id="verify-modal-{{ $evaluation->id }}" class="m-auto w-[calc(100%-2rem)] max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-left shadow-2xl">
                                         <div class="dialog-scroll text-left">
-                                            <div class="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-100 bg-white" style="min-height:72px;padding:16px 24px;">
+                                            <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white" style="min-height:72px;padding:16px 24px;">
                                                 <div>
                                                     <p class="text-[10px] font-bold uppercase tracking-wider text-blue-600">Evaluasi Akademik Semester {{ $evaluation->semester_ke }}</p>
-                                                    <h3 class="mt-1 text-sm font-bold text-slate-800">{{ $evaluation->user->name }}</h3>
-                                                    <p class="mt-0.5 text-xs text-slate-400">{{ $evaluation->user->nim_nip }} · {{ $evaluation->scholarship->name ?? '-' }}</p>
+                                                    <h3 class="text-sm font-bold text-slate-800 mt-0.5">{{ $evaluation->user->name }}</h3>
+                                                    <p class="text-xs text-slate-400 mt-0.5">{{ $evaluation->user->nim_nip }} · {{ $evaluation->scholarship->name ?? '-' }}</p>
                                                 </div>
-                                                <button type="button" autofocus onclick="document.getElementById('verify-modal-{{ $evaluation->id }}').close()"
-                                                    class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 focus:outline-none">
-                                                    ✕
-                                                </button>
+                                                <button type="button" autofocus onclick="document.getElementById('verify-modal-{{ $evaluation->id }}').close()" class="w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center text-sm font-bold focus:outline-none">✕</button>
                                             </div>
 
-                                            <div class="px-6 pt-5">
-                                                <div class="grid grid-cols-3 gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 text-center">
-                                                    <div>
-                                                        <p class="text-[10px] font-medium text-slate-400">IPS Semester</p>
-                                                        <p class="mt-1 text-sm font-bold text-slate-800">{{ number_format((float) $evaluation->ips_score, 2, ',', '.') }}</p>
+                                            <!-- 3 Kotak IPS / IPK / Syarat Beasiswa Sejajar Horizontal -->
+                                            <div style="padding:18px 24px 0;">
+                                                <div style="display:flex !important; flex-direction:row !important; gap:10px; width:100%;">
+                                                    <div style="flex:1 1 0%; min-width:0;" class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-center">
+                                                        <p class="text-[11px] font-medium text-slate-400">IPS Semester</p>
+                                                        <p class="mt-1 text-base font-extrabold text-slate-800">{{ number_format((float) $evaluation->ips_score, 2, ',', '.') }}</p>
                                                     </div>
-                                                    <div>
-                                                        <p class="text-[10px] font-medium text-slate-400">IPK Kumulatif</p>
-                                                        <p class="mt-1 text-sm font-bold text-blue-600">{{ number_format((float) $evaluation->ipk_score, 2, ',', '.') }}</p>
+                                                    <div style="flex:1 1 0%; min-width:0;" class="rounded-xl border border-blue-100 bg-blue-50/50 p-3 text-center">
+                                                        <p class="text-[11px] font-medium text-blue-600">IPK Kumulatif</p>
+                                                        <p class="mt-1 text-base font-extrabold text-blue-600">{{ number_format((float) $evaluation->ipk_score, 2, ',', '.') }}</p>
                                                     </div>
-                                                    <div>
-                                                        <p class="text-[10px] font-medium text-slate-400">Syarat Beasiswa</p>
-                                                        <p class="mt-1 text-sm font-bold text-slate-700">{{ number_format($minGpa, 2, ',', '.') }}</p>
+                                                    <div style="flex:1 1 0%; min-width:0;" class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-center">
+                                                        <p class="text-[11px] font-medium text-slate-400">Syarat Beasiswa</p>
+                                                        <p class="mt-1 text-base font-extrabold text-slate-700">{{ number_format($minGpa, 2, ',', '.') }}</p>
                                                     </div>
                                                 </div>
                                             </div>
@@ -262,12 +258,12 @@
                                                 @csrf
                                                 <div>
                                                     <label class="block text-xs font-semibold text-slate-700 mb-1.5">Keputusan Pembimbing Akademik <span class="text-rose-500">*</span></label>
-                                                    <div class="grid grid-cols-2 gap-3 text-xs">
-                                                        <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-emerald-50/50 has-checked:border-emerald-500 has-checked:bg-emerald-50 has-checked:text-emerald-800 font-semibold transition-all">
+                                                    <div style="display:flex !important; flex-direction:row !important; gap:12px;" class="text-xs">
+                                                        <label style="flex:1 1 0%;" class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-emerald-50/50 has-checked:border-emerald-500 has-checked:bg-emerald-50 has-checked:text-emerald-800 font-semibold transition-all">
                                                             <input type="radio" name="decision" value="verify" @checked(old('decision', $evaluation->verification_status) !== 'revision') required class="text-emerald-600 focus:ring-emerald-500">
                                                             <span>Setujui (Verified)</span>
                                                         </label>
-                                                        <label class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-rose-50/50 has-checked:border-rose-500 has-checked:bg-rose-50 has-checked:text-rose-800 font-semibold transition-all">
+                                                        <label style="flex:1 1 0%;" class="flex items-center gap-2 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-rose-50/50 has-checked:border-rose-500 has-checked:bg-rose-50 has-checked:text-rose-800 font-semibold transition-all">
                                                             <input type="radio" name="decision" value="revision" @checked(old('decision', $evaluation->verification_status) === 'revision') required class="text-rose-600 focus:ring-rose-500">
                                                             <span>Perlu Revisi</span>
                                                         </label>
@@ -275,9 +271,7 @@
                                                 </div>
 
                                                 <div>
-                                                    <label for="notes-{{ $evaluation->id }}" class="block text-xs font-semibold text-slate-700 mb-1.5">
-                                                        Catatan Evaluasi / Rekomendasi PA <span class="font-normal text-slate-400">(Wajib jika perlu revisi)</span>
-                                                    </label>
+                                                    <label for="notes-{{ $evaluation->id }}" class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Evaluasi / Rekomendasi PA <span class="font-normal text-slate-400">(Wajib jika perlu revisi)</span></label>
                                                     <textarea id="notes-{{ $evaluation->id }}" name="evaluator_notes" rows="3" placeholder="Tuliskan catatan akademik atau anjuran untuk mahasiswa..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 text-slate-800 font-medium">{{ old('evaluator_notes', $evaluation->evaluator_notes) }}</textarea>
                                                 </div>
 
@@ -297,7 +291,7 @@
                                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                                     </div>
                                     <p class="text-xs font-semibold text-slate-700">Tidak ada laporan KHS yang sesuai filter</p>
-                                    <p class="text-[11px] text-slate-400 mt-0.5">Laporan KHS mahasiswa bimbingan penerima beasiswa akan muncul di tabel ini.</p>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">Laporan KHS anak bimbingan Anda akan otomatis muncul di tabel ini.</p>
                                 </td>
                             </tr>
                         @endforelse

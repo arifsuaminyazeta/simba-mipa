@@ -17,9 +17,17 @@
 @endphp
 
 <div class="space-y-6">
-    <div>
-        <h1 class="text-2xl font-bold text-slate-800">Verifikasi Berkas Mahasiswa</h1>
-        <p class="text-sm text-slate-500 mt-1">Periksa kelengkapan berkas pendaftaran beasiswa mahasiswa bimbingan.</p>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-6 border-b border-slate-200">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800 tracking-tight">Verifikasi Berkas Mahasiswa</h1>
+            <p class="text-xs text-slate-500 mt-1">Periksa kelengkapan berkas pendaftaran beasiswa mahasiswa bimbingan.</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-semibold border border-blue-200/80">
+                <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                Dosen Pembimbing Akademik
+            </span>
+        </div>
     </div>
 
     @if(session('success'))
@@ -36,22 +44,42 @@
         </div>
     @endif
 
-    <!-- Ringkasan Statistik (Klik kartu untuk filter cepat, klik ulang untuk tampilkan semua) -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+<!-- Ringkasan Statistik -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
         <a href="{{ route('verifikasi.awal', ['status' => $activeStatus === 'pending' ? 'all' : 'pending', 'search' => request('search')]) }}"
-           class="bg-white border {{ $activeStatus === 'pending' ? 'border-amber-400 ring-2 ring-amber-100' : 'border-slate-200 hover:border-slate-300' }} rounded-2xl p-5 transition">
-            <p class="text-sm text-slate-500">Menunggu Verifikasi</p>
-            <h2 class="text-3xl font-bold text-amber-500 mt-2">{{ $countPending }}</h2>
+           class="bg-white border {{ $activeStatus === 'pending' ? 'border-amber-400 ring-2 ring-amber-100' : 'border-slate-200/90 hover:border-slate-300' }} rounded-2xl p-5 shadow-xs flex items-center justify-between transition">
+            <div>
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Menunggu Verifikasi</p>
+                <h2 class="text-2xl font-extrabold text-amber-600 mt-1">{{ $countPending }} Berkas</h2>
+                <p class="text-xs text-amber-600 font-semibold mt-1">Menunggu persetujuan PA</p>
+            </div>
+            <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
         </a>
+
         <a href="{{ route('verifikasi.awal', ['status' => $activeStatus === 'verified' ? 'all' : 'verified', 'search' => request('search')]) }}"
-           class="bg-white border {{ $activeStatus === 'verified' ? 'border-emerald-400 ring-2 ring-emerald-100' : 'border-slate-200 hover:border-slate-300' }} rounded-2xl p-5 transition">
-            <p class="text-sm text-slate-500">Terverifikasi</p>
-            <h2 class="text-3xl font-bold text-emerald-600 mt-2">{{ $countVerified }}</h2>
+           class="bg-white border {{ $activeStatus === 'verified' ? 'border-emerald-400 ring-2 ring-emerald-100' : 'border-slate-200/90 hover:border-slate-300' }} rounded-2xl p-5 shadow-xs flex items-center justify-between transition">
+            <div>
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Terverifikasi</p>
+                <h2 class="text-2xl font-extrabold text-emerald-600 mt-1">{{ $countVerified }} Berkas</h2>
+                <p class="text-xs text-emerald-600 font-semibold mt-1">Lolos verifikasi awal PA</p>
+            </div>
+            <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
         </a>
+
         <a href="{{ route('verifikasi.awal', ['status' => $activeStatus === 'rejected' ? 'all' : 'rejected', 'search' => request('search')]) }}"
-           class="bg-white border {{ $activeStatus === 'rejected' ? 'border-rose-400 ring-2 ring-rose-100' : 'border-slate-200 hover:border-slate-300' }} rounded-2xl p-5 transition">
-            <p class="text-sm text-slate-500">Ditolak</p>
-            <h2 class="text-3xl font-bold text-rose-600 mt-2">{{ $countRejected }}</h2>
+           class="bg-white border {{ $activeStatus === 'rejected' ? 'border-rose-400 ring-2 ring-rose-100' : 'border-slate-200/90 hover:border-slate-300' }} rounded-2xl p-5 shadow-xs flex items-center justify-between transition">
+            <div>
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Ditolak</p>
+                <h2 class="text-2xl font-extrabold text-rose-600 mt-1">{{ $countRejected }} Berkas</h2>
+                <p class="text-xs text-rose-600 font-semibold mt-1">Perlu perbaikan berkas</p>
+            </div>
+            <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
         </a>
     </div>
 

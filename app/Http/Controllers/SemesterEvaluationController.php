@@ -6,6 +6,7 @@ use App\Models\Scholarship;
 use App\Models\ScholarshipApplication;
 use App\Models\SemesterEvaluation;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -61,15 +62,35 @@ class SemesterEvaluationController extends Controller
             'khs_file' => ['required', 'file', 'mimes:pdf', 'max:2048'],
         ]);
 
-        $sudahAda = SemesterEvaluation::where('user_id', $user->id)
+        $existing = SemesterEvaluation::where('user_id', $user->id)
             ->where('scholarship_id', $scholarship->id)
             ->where('semester_ke', $data['semester_ke'])
-            ->exists();
+            ->first();
 
-        if ($sudahAda) {
+        if ($existing && $existing->verification_status !== 'revision') {
             return back()
-                ->withErrors(['semester_ke' => 'KHS semester ini sudah pernah dilaporkan untuk beasiswa tersebut.'])
+                ->withErrors(['semester_ke' => 'KHS semester ini sudah pernah dilaporkan dan sedang diproses atau sudah terverifikasi.'])
                 ->withInput();
+        }
+
+        $newFilePath = $request->file('khs_file')->store('khs', 'public');
+        $ewsStatus = $this->calculateEws((float) $data['ipk_score'], (float) $scholarship->min_gpa);
+
+        if ($existing && $existing->verification_status === 'revision') {
+            if ($existing->khs_file && Storage::disk('public')->exists($existing->khs_file)) {
+                Storage::disk('public')->delete($existing->khs_file);
+            }
+
+            $existing->update([
+                'ips_score' => $data['ips_score'],
+                'ipk_score' => $data['ipk_score'],
+                'khs_file' => $newFilePath,
+                'verification_status' => 'pending',
+                'evaluator_notes' => null,
+                'ews_status' => $ewsStatus,
+            ]);
+
+            return redirect()->route('akademik.upload')->with('success', 'Revisi KHS Semester ' . $data['semester_ke'] . ' berhasil dikirim ulang dan menunggu verifikasi Dosen PA.');
         }
 
         SemesterEvaluation::create([
@@ -78,9 +99,9 @@ class SemesterEvaluationController extends Controller
             'semester_ke' => $data['semester_ke'],
             'ips_score' => $data['ips_score'],
             'ipk_score' => $data['ipk_score'],
-            'khs_file' => $request->file('khs_file')->store('khs', 'public'),
+            'khs_file' => $newFilePath,
             'verification_status' => 'pending',
-            'ews_status' => $this->calculateEws((float) $data['ipk_score'], (float) $scholarship->min_gpa),
+            'ews_status' => $ewsStatus,
         ]);
 
         return redirect()->route('akademik.upload')->with('success', 'KHS berhasil dikirim dan menunggu verifikasi Dosen PA.');

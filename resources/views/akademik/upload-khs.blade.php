@@ -101,16 +101,35 @@
     </div>
 
     <!-- Form Unggah KHS Semester Berjalan -->
+    @php
+        $revisionEval = $evaluations->firstWhere('verification_status', 'revision');
+        $defaultSemester = $revisionEval
+            ? $revisionEval->semester_ke
+            : ($latest ? min($latest->semester_ke + 1, 14) : 1);
+    @endphp
+
     <div class="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs">
         <div class="flex items-center gap-2.5 pb-4 border-b border-slate-100 mb-6">
             <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs shrink-0">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
             </div>
             <div>
-                <h3 class="text-sm font-bold text-slate-800">Form Laporan KHS Baru</h3>
+                <h3 class="text-sm font-bold text-slate-800">
+                    {{ $revisionEval ? 'Perbaikan Laporan KHS (Revisi Dosen PA)' : 'Form Laporan KHS Baru' }}
+                </h3>
                 <p class="text-[11px] text-slate-400">Masukkan nilai resmi sesuai Kartu Hasil Studi yang telah divalidasi pembimbing akademik.</p>
             </div>
         </div>
+
+        @if($revisionEval && !$blockReason)
+            <div class="flex items-start gap-3 p-4 mb-5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs">
+                <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <div>
+                    <p class="font-bold">KHS Semester {{ $revisionEval->semester_ke }} Perlu Direvisi</p>
+                    <p class="mt-0.5 text-rose-800">Catatan Dosen PA: "{{ $revisionEval->evaluator_notes ?: 'Silakan periksa kembali nilai IPS/IPK dan unggah ulang berkas KHS yang sesuai.' }}"</p>
+                </div>
+            </div>
+        @endif
 
         @if($blockReason)
             <div class="p-6 text-center bg-slate-50 rounded-2xl border border-slate-200">
@@ -131,8 +150,11 @@
                         <select id="semester_ke" name="semester_ke" required class="w-full px-3.5 py-2.5 rounded-xl border {{ $errors->has('semester_ke') ? 'border-rose-400' : 'border-slate-200' }} text-xs bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 text-slate-800 font-medium">
                             <option value="">-- Pilih Semester --</option>
                             @for($i = 1; $i <= 14; $i++)
-                                <option value="{{ $i }}" @selected(old('semester_ke', ($latest ? $latest->semester_ke + 1 : 1)) == $i)>
-                                    Semester {{ $i }}
+                                @php
+                                    $evalAtSem = $evaluations->firstWhere('semester_ke', $i);
+                                @endphp
+                                <option value="{{ $i }}" @selected(old('semester_ke', $defaultSemester) == $i)>
+                                    Semester {{ $i }} {{ $evalAtSem && $evalAtSem->verification_status === 'revision' ? '(Perlu Revisi)' : '' }}
                                 </option>
                             @endfor
                         </select>
@@ -145,7 +167,7 @@
                         <label for="ips_score" class="block text-[11px] font-semibold text-slate-700 mb-1.5">
                             Indeks Prestasi Semester (IPS) <span class="text-rose-500">*</span>
                         </label>
-                        <input id="ips_score" type="number" step="0.01" min="0" max="4.00" name="ips_score" value="{{ old('ips_score') }}" placeholder="Contoh: 3.85" required class="w-full px-3.5 py-2.5 rounded-xl border {{ $errors->has('ips_score') ? 'border-rose-400' : 'border-slate-200' }} text-xs bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 text-slate-800 font-medium">
+                        <input id="ips_score" type="number" step="0.01" min="0" max="4.00" name="ips_score" value="{{ old('ips_score', $revisionEval?->ips_score) }}" placeholder="Contoh: 3.85" required class="w-full px-3.5 py-2.5 rounded-xl border {{ $errors->has('ips_score') ? 'border-rose-400' : 'border-slate-200' }} text-xs bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 text-slate-800 font-medium">
                         @error('ips_score')
                             <p class="text-rose-500 text-[11px] mt-1">{{ $message }}</p>
                         @enderror
@@ -155,7 +177,7 @@
                         <label for="ipk_score" class="block text-[11px] font-semibold text-slate-700 mb-1.5">
                             Indeks Prestasi Kumulatif (IPK) <span class="text-rose-500">*</span>
                         </label>
-                        <input id="ipk_score" type="number" step="0.01" min="0" max="4.00" name="ipk_score" value="{{ old('ipk_score') }}" placeholder="Contoh: 3.96" required class="w-full px-3.5 py-2.5 rounded-xl border {{ $errors->has('ipk_score') ? 'border-rose-400' : 'border-slate-200' }} text-xs bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 text-slate-800 font-medium">
+                        <input id="ipk_score" type="number" step="0.01" min="0" max="4.00" name="ipk_score" value="{{ old('ipk_score', $revisionEval?->ipk_score) }}" placeholder="Contoh: 3.96" required class="w-full px-3.5 py-2.5 rounded-xl border {{ $errors->has('ipk_score') ? 'border-rose-400' : 'border-slate-200' }} text-xs bg-white focus:ring-2 focus:ring-blue-600 focus:border-blue-600 text-slate-800 font-medium">
                         @error('ipk_score')
                             <p class="text-rose-500 text-[11px] mt-1">{{ $message }}</p>
                         @enderror
@@ -180,7 +202,7 @@
 
                 <div class="flex justify-end pt-2">
                     <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 shadow-sm shadow-blue-200 transition-all flex items-center gap-2">
-                        <span>Simpan & Kirim KHS</span>
+                        <span>{{ $revisionEval ? 'Kirim Ulang Revisi KHS' : 'Simpan & Kirim KHS' }}</span>
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                     </button>
                 </div>
