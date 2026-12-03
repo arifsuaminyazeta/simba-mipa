@@ -365,6 +365,26 @@ class ScholarshipApplicationController extends Controller
         return redirect()->route('verifikasi.akhir')->with('success', 'Keputusan Admin berhasil disimpan.');
     }
 
+    public function replaceRecommendation(Request $request, ScholarshipApplication $application)
+    {
+        abort_unless($request->user()?->role === 'admin', 403);
+        abort_unless(in_array($application->status, ['approved_by_admin', 'loa_submitted', 'awardee_confirmed'], true), 422);
+
+        $request->validate([
+            'recommendation_letter_file' => ['required', 'file', 'mimes:pdf', 'max:2048'],
+        ]);
+
+        if ($application->recommendation_letter_file && Storage::disk('public')->exists($application->recommendation_letter_file)) {
+            Storage::disk('public')->delete($application->recommendation_letter_file);
+        }
+
+        $application->update([
+            'recommendation_letter_file' => $request->file('recommendation_letter_file')->store('recommendations', 'public'),
+        ]);
+
+        return back()->with('success', 'Surat rekomendasi berhasil diperbarui.');
+    }
+
     public function downloadRecommendation(Request $request, ScholarshipApplication$application)
     {
         $user =$this->authorizeStudentApplication($request,$application);
@@ -411,9 +431,13 @@ class ScholarshipApplicationController extends Controller
         ?float $submittedGpa,
         ?ScholarshipApplication $currentApplication = null
     ): float {
-        if ($user->is_awardee) {
+        if ($user->hasActiveScholarship()) {
+            $activeApp = $user->activeAwardeeApplication();
+            $endDate = $activeApp?->expectedEndDate();
+            $until = $endDate ? ' hingga '.$endDate->translatedFormat('d F Y') : '';
+
             throw ValidationException::withMessages([
-                'scholarship_id' => 'Awardee aktif tidak dapat mendaftar beasiswa baru.',
+                'scholarship_id' => "Anda masih menerima beasiswa aktif{$until} dan belum dapat mendaftar beasiswa baru sampai masa beasiswa berakhir.",
             ]);
         }
 

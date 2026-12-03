@@ -37,6 +37,15 @@
                 {{ $errors->first() }}
             </div>
         @endif
+        @if(! $isEditing && auth()->user()?->hasActiveScholarship())
+            @php
+                $activeAwardee = auth()->user()->activeAwardeeApplication();
+                $awardEndDate = $activeAwardee?->expectedEndDate();
+            @endphp
+            <div class="p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-sm">
+                Anda masih menerima beasiswa aktif{{ $awardEndDate ? ' hingga '.$awardEndDate->format('d M Y') : '' }} dan tidak dapat mengajukan beasiswa baru sampai masa beasiswa berakhir.
+            </div>
+        @endif
         <!-- 1. Bagian Identitas Akademik Terverifikasi (Readonly) -->
         <div class="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs">
             <div class="flex items-center gap-2.5 pb-4 border-b border-slate-100 mb-5">

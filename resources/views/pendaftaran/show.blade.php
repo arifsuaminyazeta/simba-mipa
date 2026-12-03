@@ -49,7 +49,17 @@
                             <a href="{{ asset('storage/'.$file) }}" target="_blank" class="text-xs font-semibold text-blue-600">Lihat PDF</a>
                         @endif
                     @else
-                        <span class="text-xs text-slate-400">Belum tersedia</span>
+                        @if($label === 'Surat rekomendasi')
+                            <span class="text-xs text-amber-600 font-medium">
+                                {{ in_array($application->status, ['rejected_by_dosen', 'rejected_by_admin'], true) ? 'Tidak diterbitkan (pengajuan ditolak)' : 'Menunggu dokumen dari Admin' }}
+                            </span>
+                        @elseif($label === 'Bukti kelolosan LoA/SK')
+                            <span class="text-xs text-slate-400">
+                                {{ $application->status === 'approved_by_admin' ? 'Silakan unggah LoA/SK Anda' : 'Menunggu tahap unggah LoA/SK' }}
+                            </span>
+                        @else
+                            <span class="text-xs text-slate-400">Belum tersedia</span>
+                        @endif
                     @endif
                 </div>
             @endforeach

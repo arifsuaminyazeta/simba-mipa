@@ -200,6 +200,22 @@
 
     @endif
 
+    @if(auth()->user()->role === 'admin' && in_array($application->status, ['approved_by_admin', 'loa_submitted', 'awardee_confirmed'], true))
+    <div class="bg-white border border-slate-200 rounded-2xl p-6">
+        <h2 class="font-bold text-slate-800 mb-2">Ganti Surat Rekomendasi (PDF)</h2>
+        <p class="text-sm text-slate-500 mb-4">Unggah ulang surat rekomendasi bertanda tangan jika berkas sebelumnya perlu diperbaiki.</p>
+        <form action="{{ route('verifikasi.recommendation.replace', $application) }}" method="POST" enctype="multipart/form-data" class="flex flex-col sm:flex-row sm:items-center gap-3">
+            @csrf
+            @method('PATCH')
+            <input type="file" name="recommendation_letter_file" accept=".pdf,application/pdf" required class="block flex-1 text-sm text-slate-600">
+            <button type="submit" class="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-semibold hover:bg-blue-700 shrink-0">Unggah Ulang PDF</button>
+        </form>
+        @error('recommendation_letter_file')
+            <p class="mt-2 text-sm text-red-500">{{ $message }}</p>
+        @enderror
+    </div>
+    @endif
+
     @if(auth()->user()->role == 'admin' && in_array($application->status, ['verified_by_dosen', 'loa_submitted'], true))
 
     <div class="bg-white border border-slate-200 rounded-2xl p-6">
@@ -229,6 +245,24 @@
                         <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
                     @enderror
                 </div>
+            @elseif($application->status === 'loa_submitted')
+                @if(! $application->scholarship->duration_months)
+                    <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
+                        Durasi beasiswa belum diatur.
+                        <a href="{{ route('beasiswa.edit', $application->scholarship) }}" class="font-bold underline hover:text-amber-900">Atur durasi</a>
+                        sebelum menetapkan Awardee.
+                    </div>
+                @endif
+                <div>
+                    <label for="award_start_date" class="block text-sm font-semibold text-slate-700 mb-2">Tanggal Mulai Beasiswa <span class="text-rose-500">*</span></label>
+                    <input id="award_start_date" type="date" name="award_start_date" value="{{ old('award_start_date', $application->award_start_date?->format('Y-m-d')) }}" required class="w-full sm:w-64 border border-slate-200 rounded-xl px-4 py-2.5 text-sm">
+                    @if($application->scholarship->duration_months)
+                        <p class="mt-1 text-xs text-slate-400">Durasi {{ $application->scholarship->duration_months }} bulan. Masa berlaku beasiswa dan jadwal alumni dihitung dari tanggal ini.</p>
+                    @endif
+                    @error('award_start_date')
+                        <p class="mt-1 text-sm text-red-500">{{ $message }}</p>
+                    @enderror
+                </div>
             @endif
 
             <div>
@@ -247,7 +281,7 @@
 
             <div class="flex flex-col sm:flex-row justify-end gap-3">
 
-                <button name="decision" value="reject"
+                <button name="decision" value="reject" formnovalidate
                         class="px-6 py-3 bg-red-50 text-red-600 rounded-xl text-sm font-semibold">
                     Tolak Pengajuan
                 </button>

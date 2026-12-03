@@ -321,3 +321,81 @@ it('requires a recommendation and confirms an awardee only after LoA review', fu
         ->and($student->fresh()->is_awardee)->toBeTrue()
         ->and($student->fresh()->is_alumni_awardee)->toBeFalse();
 });
+
+
+it('locks catalog search and new applications while an awardee scholarship is active and unlocks after expiry', function () {
+    $student = User::factory()->create([
+        'role' => 'mahasiswa',
+        'is_awardee' => true,
+    ]);
+
+    $currentScholarship = Scholarship::create([
+        'name' => 'Beasiswa Aktif',
+        'provider' => 'FMIPA',
+        'registration_url' => 'https://example.test/old',
+        'min_gpa' => 3.00,
+        'quota' => 10,
+        'duration_months' => 6,
+        'open_date' => today()->subMonths(3),
+        'close_date' => today()->subMonths(2),
+        'status' => 'closed',
+    ]);
+
+    $newScholarship = Scholarship::create([
+        'name' => 'Beasiswa Baru Terbuka',
+        'provider' => 'FMIPA',
+        'registration_url' => 'https://example.test/new',
+        'min_gpa' => 3.00,
+        'quota' => 10,
+        'duration_months' => 12,
+        'open_date' => today()->subDay(),
+        'close_date' => today()->addMonth(),
+        'status' => 'open',
+    ]);
+
+    $application = ScholarshipApplication::create([
+        'user_id' => $student->id,
+        'scholarship_id' => $currentScholarship->id,
+        'gpa_score' => 3.75,
+        'document_file' => 'applications/doc.pdf',
+        'acceptance_proof_file' => 'acceptance-proofs/loa.pdf',
+        'award_start_date' => today()->subMonth(),
+        'award_duration_months' => 6,
+        'status' => 'awardee_confirmed',
+    ]);
+
+    $this->actingAs($student)
+        ->get(route('mahasiswa.beasiswa.katalog'))
+        ->assertOk()
+        ->assertSee('Pencarian & Pendaftaran Beasiswa Terkunci')
+        ->assertDontSee('Beasiswa Baru Terbuka');
+
+    $payload = [
+        'scholarship_id' => $newScholarship->id,
+        'gpa_score' => 3.75,
+        'document_file' => UploadedFile::fake()->createWithContent('transkrip.pdf', '%PDF-1.4 transcript'),
+        'statement_file' => UploadedFile::fake()->createWithContent('pernyataan.pdf', '%PDF-1.4 statement'),
+        'motivation_file' => UploadedFile::fake()->createWithContent('esai.pdf', '%PDF-1.4 essay'),
+        'declaration' => '1',
+    ];
+
+    $this->actingAs($student)
+        ->post(route('pendaftaran.store'), $payload)
+        ->assertSessionHasErrors('scholarship_id');
+
+    $application->update([
+        'award_start_date' => today()->subMonths(7),
+        'award_duration_months' => 6,
+    ]);
+
+    $this->actingAs($student->fresh())
+        ->get(route('mahasiswa.beasiswa.katalog'))
+        ->assertOk()
+        ->assertSee('Beasiswa Baru Terbuka');
+
+    $this->actingAs($student->fresh())
+        ->post(route('pendaftaran.store'), $payload)
+        ->assertRedirect(route('pendaftaran.index', absolute: false));
+
+    expect(ScholarshipApplication::where('scholarship_id', $newScholarship->id)->exists())->toBeTrue();
+});

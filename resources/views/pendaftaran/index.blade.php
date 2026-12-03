@@ -16,10 +16,20 @@
             <h1 class="text-2xl font-bold text-slate-800 tracking-tight">Status Pendaftaran Beasiswa</h1>
             <p class="text-xs text-slate-500 mt-1">Lacak tahapan verifikasi berkas, persetujuan Dosen PA, dan keputusan Subbag Kemahasiswaan FMIPA.</p>
         </div>
-        <a href="{{ route('mahasiswa.pendaftaran.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shadow-xs transition-all self-start sm:self-auto">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            <span>Daftar Beasiswa Baru</span>
-        </a>
+        @if(auth()->user()?->hasActiveScholarship())
+            @php
+                $activeAwardee = auth()->user()->activeAwardeeApplication();
+                $awardEndDate = $activeAwardee?->expectedEndDate();
+            @endphp
+            <span class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-semibold self-start sm:self-auto">
+                Beasiswa Aktif{{ $awardEndDate ? ' s.d. '.$awardEndDate->format('d M Y') : '' }} · Pendaftaran Terkunci
+            </span>
+        @else
+            <a href="{{ route('mahasiswa.pendaftaran.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shadow-xs transition-all self-start sm:self-auto">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                <span>Daftar Beasiswa Baru</span>
+            </a>
+        @endif
     </div>
 
     @if($applications->isNotEmpty())

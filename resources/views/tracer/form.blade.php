@@ -3,11 +3,10 @@
 @section('title', 'Kuesioner Tracer Alumni Beasiswa')
 
 @section('content')
-<div class="space-y-6 max-w-4xl mx-auto">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+<div class="space-y-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
         <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Tracer Study Alumni Awardee</p>
-            <h1 class="text-2xl font-bold text-slate-800 tracking-tight mt-1">Formulir Tracer Alumni Beasiswa</h1>
+            <h1 class="text-2xl font-bold text-slate-800 tracking-tight">Formulir Tracer Alumni Beasiswa</h1>
             <p class="text-xs text-slate-500 mt-1">Perbarui rekam jejak karier Anda untuk mendukung pemetaan alumni dan mentoring adik tingkat FMIPA Unila.</p>
         </div>
         <a href="{{ route('tracer.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-all self-start sm:self-auto">

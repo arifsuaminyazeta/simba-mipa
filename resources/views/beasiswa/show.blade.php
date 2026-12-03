@@ -5,7 +5,7 @@
 @section('content')
 @php
     $authUser = auth()->user();
-    $isRecommendationLocked = $authUser && ($authUser->is_awardee === true || $authUser->academic_status === 'lulus');
+    $isRecommendationLocked = $authUser && ($authUser->hasActiveScholarship() || $authUser->academic_status === 'lulus');
     $awardeesCount = (int) ($scholarship->awardees_count ?? 0);
     $remainingQuota = $scholarship->quota !== null
         ? max(0, $scholarship->quota - $awardeesCount)

@@ -87,6 +87,7 @@ Route::prefix('verifikasi')->middleware('auth')->name('verifikasi.')->group(func
     Route::get('/detail/{application}', [ScholarshipApplicationController::class, 'show'])->name('detail');
     Route::post('/{application}/dosen', [ScholarshipApplicationController::class, 'verifyByDosen'])->middleware('role:dosen_pa')->name('dosen');
     Route::post('/{application}/admin', [ScholarshipApplicationController::class, 'verifyByAdmin'])->middleware('role:admin')->name('admin');
+    Route::patch('/{application}/recommendation', [ScholarshipApplicationController::class, 'replaceRecommendation'])->middleware('role:admin')->name('recommendation.replace');
 });
 
 Route::prefix('akademik')->middleware('auth')->name('akademik.')->group(function () {
@@ -140,7 +141,8 @@ Route::prefix('users')->middleware(['auth', 'role:admin'])->name('users.')->grou
     Route::put('/{user}', [UserController::class, 'update'])->name('update');
 });
 
-Route::prefix('demo')->name('demo.')->group(function () {
+if (app()->isLocal()) {
+    Route::prefix('demo')->name('demo.')->group(function () {
     Route::prefix('dashboard')->name('dashboard.')->group(function () {
         Route::get('/admin', fn () => view('dashboard.admin'))->name('admin');
         Route::get('/dosen', fn () => view('dashboard.dosen'))->name('dosen');
@@ -189,6 +191,7 @@ Route::prefix('demo')->name('demo.')->group(function () {
         Route::get('/', fn () => view('users.index'))->name('index');
         Route::get('/create', fn () => view('users.create'))->name('create');
     });
-});
+    });
+}
 
 require __DIR__.'/auth.php';

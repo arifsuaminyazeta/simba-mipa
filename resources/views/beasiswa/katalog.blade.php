@@ -5,20 +5,72 @@
 @section('content')
 @php
     $authUser = auth()->user();
-    $isRecommendationLocked = $authUser && ($authUser->is_awardee === true || $authUser->academic_status === 'lulus');
+    $isAwardeeLocked = $authUser && $authUser->hasActiveScholarship();
+    $activeAwardeeApp = $isAwardeeLocked ? $authUser->activeAwardeeApplication() : null;
+    $awardEndDate = $activeAwardeeApp?->expectedEndDate();
+    $isRecommendationLocked = $authUser && ($isAwardeeLocked || $authUser->academic_status === 'lulus');
     $catalogAction = request()->routeIs('mahasiswa.beasiswa.katalog')
         ? route('mahasiswa.beasiswa.katalog')
         : route('beasiswa.katalog');
 @endphp
 
-<div class="w-full">
+<div class="{{ auth()->check() ? 'space-y-8' : 'w-full' }}">
+@if(auth()->check())
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800 tracking-tight">Katalog Beasiswa FMIPA</h1>
+            <p class="text-xs text-slate-500 mt-1">Eksplorasi berbagai program beasiswa aktif dari instansi pemerintah, mitra industri, dan yayasan untuk mahasiswa FMIPA Unila.</p>
+        </div>
+    </div>
+
+    @if(session('status'))
+        <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs font-medium text-blue-800">
+            {{ session('status') }}
+        </div>
+    @endif
+
+    @if($isRecommendationLocked)
+        <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+            @if($authUser->academic_status === 'lulus')
+                Status akademik Anda saat ini <strong>Lulus</strong>. Pengajuan rekomendasi beasiswa baru tidak tersedia.
+            @else
+                Anda tercatat sebagai <strong>Awardee Aktif</strong>{{ $awardEndDate ? ' hingga '.$awardEndDate->translatedFormat('d F Y') : '' }}. Pencarian dan pengajuan beasiswa baru dikunci selama masa penerimaan beasiswa.
+            @endif
+        </div>
+    @endif
+
+    @if(! $isAwardeeLocked)
+        <form id="catalog-filter-form" method="GET" action="{{ $catalogAction }}" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;" class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
+            <div style="flex: 1 1 280px; min-width: 0;" class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                </span>
+                <input type="text" name="search" value="{{ $filters['search'] ?? request('search') }}"
+                       placeholder="Cari nama beasiswa atau mitra penyelenggara..."
+                       style="width: 100%;"
+                       class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs bg-slate-50/70 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 text-slate-800 placeholder-slate-400">
+            </div>
+            <div style="flex: 0 0 180px;">
+                <select name="status" style="width: 100%;" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-slate-50/70 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 text-slate-700">
+                    <option value="">Semua Status</option>
+                    <option value="open" @selected(($filters['status'] ?? request('status')) === 'open')>Dibuka</option>
+                    <option value="closed" @selected(($filters['status'] ?? request('status')) === 'closed')>Ditutup</option>
+                </select>
+            </div>
+            <div style="flex: 0 0 auto;" class="flex gap-2">
+                <button type="submit" style="min-width: 110px;" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors">
+                    Cari
+                </button>
+                <a id="catalog-reset-btn" href="{{ $catalogAction }}" class="{{ request('search') || request('status') ? '' : 'hidden' }} px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50">
+                    Reset
+                </a>
+            </div>
+        </form>
+    @endif
+@else
     <section class="bg-white border-b border-slate-200/80 py-10">
         <div class="max-w-7xl mx-auto px-6 lg:px-12">
             <div class="max-w-2xl mb-8">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold mb-3">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-                    Peluang Pendanaan Mahasiswa
-                </span>
                 <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight mb-2">Katalog Beasiswa FMIPA</h1>
                 <p class="text-xs sm:text-sm text-slate-500 leading-relaxed">
                     Eksplorasi berbagai program beasiswa aktif dari instansi pemerintah, mitra industri, dan yayasan untuk mahasiswa FMIPA Unila.
@@ -28,16 +80,6 @@
             @if(session('status'))
                 <div class="mb-6 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs font-medium text-blue-800">
                     {{ session('status') }}
-                </div>
-            @endif
-
-            @if($isRecommendationLocked)
-                <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
-                    @if($authUser->academic_status === 'lulus')
-                        Status akademik Anda saat ini <strong>Lulus</strong>. Pengajuan rekomendasi beasiswa baru tidak tersedia.
-                    @else
-                        Anda tercatat sebagai <strong>Awardee Aktif</strong>. Pengajuan rekomendasi beasiswa baru dikunci selama masa penerimaan beasiswa.
-                    @endif
                 </div>
             @endif
 
@@ -70,9 +112,18 @@
             </form>
         </div>
     </section>
+@endif
 
-    <!-- Grid Kartu Beasiswa -->
-    <section id="catalog-results" class="max-w-7xl mx-auto px-6 lg:px-12 py-12 transition-opacity duration-150">
+@if($isAwardeeLocked)
+    <div class="bg-white border border-amber-200 rounded-2xl p-8 text-center shadow-xs">
+        <h2 class="text-base font-bold text-slate-800">Pencarian &amp; Pendaftaran Beasiswa Terkunci</h2>
+        <p class="text-xs text-slate-500 mt-2 max-w-xl mx-auto leading-relaxed">
+            Anda sedang menerima beasiswa aktif{{ $activeAwardeeApp?->scholarship ? ' ('.$activeAwardeeApp->scholarship->name.')' : '' }}{{ $awardEndDate ? ' hingga '.$awardEndDate->translatedFormat('d F Y') : '' }}.
+            Fitur pencarian dan pengajuan beasiswa baru akan terbuka kembali setelah masa beasiswa berakhir.
+        </p>
+    </div>
+@else
+    <section id="catalog-results" class="{{ auth()->check() ? '' : 'max-w-7xl mx-auto px-6 lg:px-12 py-12' }} transition-opacity duration-150">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             @forelse($scholarships as $scholarship)
                 @php
@@ -175,6 +226,7 @@
             </div>
         @endif
     </section>
+@endif
 </div>
 
 <script>
