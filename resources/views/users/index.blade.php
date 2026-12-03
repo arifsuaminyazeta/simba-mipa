@@ -132,7 +132,7 @@
         <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
             <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Mahasiswa Aktif</p>
             <p class="text-2xl font-extrabold text-blue-600 mt-1">{{ number_format($activeStudentCount, 0, ',', '.') }}</p>
-            <p class="text-[11px] text-blue-600 font-medium mt-1">Tersedia untuk pemetaan PA</p>
+            <p class="text-[11px] text-blue-600 font-medium mt-1">Status akademik aktif</p>
         </div>
         <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs">
             <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Sudah Dipetakan</p>
@@ -166,8 +166,20 @@
                     <option value="awardee" @selected(request('student_category') === 'awardee')>Awardee Aktif</option>
                     <option value="alumni_awardee" @selected(request('student_category') === 'alumni_awardee')>Alumni Awardee</option>
                 </select>
+                <select name="major" aria-label="Filter jurusan" class="rounded-xl border-slate-200 text-xs focus:border-blue-500 focus:ring-blue-500 lg:w-52">
+                    <option value="">Semua jurusan</option>
+                    @foreach(['Ilmu Komputer', 'Matematika', 'Fisika', 'Kimia', 'Biologi'] as $major)
+                        <option value="{{ $major }}" @selected(request('major') === $major)>{{ $major }}</option>
+                    @endforeach
+                </select>
+                <select name="academic_status" aria-label="Filter status akademik" class="rounded-xl border-slate-200 text-xs focus:border-blue-500 focus:ring-blue-500 lg:w-52">
+                    <option value="">Semua status akademik</option>
+                    <option value="aktif" @selected(request('academic_status') === 'aktif')>Aktif kuliah</option>
+                    <option value="cuti" @selected(request('academic_status') === 'cuti')>Cuti</option>
+                    <option value="lulus" @selected(request('academic_status') === 'lulus')>Lulus kuliah</option>
+                </select>
                 <button type="submit" class="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors">Terapkan</button>
-                @if(request()->has('search') || request()->has('student_category'))
+                @if(request()->has('search') || request()->has('student_category') || request()->has('major') || request()->has('academic_status'))
                     <a href="{{ route('users.index', ['tab' => 'mahasiswa']) }}" class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50">Reset</a>
                 @endif
             </div>
@@ -198,6 +210,8 @@
                             $studentAcademicStatus = $isEditingStudent
                                 ? old('academic_status', $student->academic_status ?: 'aktif')
                                 : ($student->academic_status ?: 'aktif');
+                            $studentMajor = $isEditingStudent ? old('major', $student->major) : $student->major;
+                            $studentAdvisorId = $isEditingStudent ? old('dosen_pa_id', $student->dosen_pa_id) : $student->dosen_pa_id;
                             $awardeeApplication = $student->latestConfirmedScholarshipApplication;
                             $expectedEndDate = $awardeeApplication?->expectedEndDate();
                             $awardDurationMonths = $awardeeApplication?->award_duration_months
@@ -269,30 +283,40 @@
                                     @csrf
                                     @method('PUT')
                                     <input type="hidden" name="form_mode" value="edit-student-{{ $student->id }}">
+                                    @if($isEditingStudent && $errors->any())
+                                        <div role="alert" class="mx-6 mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+                                            <p class="font-semibold">Periksa kembali data yang dimasukkan:</p>
+                                            <ul class="mt-1 list-inside list-disc">
+                                                @foreach($errors->all() as $message)
+                                                    <li>{{ $message }}</li>
+                                                @endforeach
+                                            </ul>
+                                        </div>
+                                    @endif
                                     <div class="student-edit-fields grid grid-cols-1 gap-4 sm:grid-cols-2" style="box-sizing: border-box; width: 100%; padding: 20px 24px 12px;">
                                         <div class="sm:col-span-2">
                                             <label class="mb-1.5 block text-xs font-semibold text-slate-700">Nama lengkap <span class="text-rose-500">*</span></label>
-                                            <input type="text" name="name" value="{{ $student->name }}" required maxlength="255" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
+                                            <input type="text" name="name" value="{{ $isEditingStudent ? old('name', $student->name) : $student->name }}" required maxlength="255" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
                                         </div>
                                         <div>
                                             <label class="mb-1.5 block text-xs font-semibold text-slate-700">Email <span class="text-rose-500">*</span></label>
-                                            <input type="email" name="email" value="{{ $student->email }}" required maxlength="255" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
+                                            <input type="email" name="email" value="{{ $isEditingStudent ? old('email', $student->email) : $student->email }}" required maxlength="255" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
                                         </div>
                                         <div>
                                             <label class="mb-1.5 block text-xs font-semibold text-slate-700">NPM <span class="text-rose-500">*</span></label>
-                                            <input type="text" name="nim_nip" value="{{ $student->nim_nip }}" required maxlength="255" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
+                                            <input type="text" name="nim_nip" value="{{ $isEditingStudent ? old('nim_nip', $student->nim_nip) : $student->nim_nip }}" required maxlength="255" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
                                         </div>
                                         <div>
                                             <label class="mb-1.5 block text-xs font-semibold text-slate-700">Jurusan <span class="text-rose-500">*</span></label>
                                             <select name="major" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
                                                 @foreach(['Ilmu Komputer','Matematika','Fisika','Kimia','Biologi'] as $major)
-                                                    <option value="{{ $major }}" @selected($student->major === $major)>{{ $major }}</option>
+                                                    <option value="{{ $major }}" @selected($studentMajor === $major)>{{ $major }}</option>
                                                 @endforeach
                                             </select>
                                         </div>
                                         <div>
                                             <label class="mb-1.5 block text-xs font-semibold text-slate-700">No. Telepon</label>
-                                            <input type="text" name="phone" value="{{ $student->phone }}" maxlength="30" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
+                                            <input type="text" name="phone" value="{{ $isEditingStudent ? old('phone', $student->phone) : $student->phone }}" maxlength="30" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
                                         </div>
                                         <div>
                                             <label class="mb-1.5 block text-xs font-semibold text-slate-700">Status beasiswa <span class="text-rose-500">*</span></label>
@@ -311,18 +335,16 @@
                                                 <option value="lulus" @selected($studentAcademicStatus === 'lulus')>Lulus Kuliah</option>
                                             </select>
                                             <p class="mt-1 text-[11px] text-slate-400">Dosen PA akan dikosongkan jika status akademik diubah menjadi lulus kuliah.</p>
-                                            @error('academic_status')
-                                                @if($isEditingStudent)
-                                                    <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                                                @endif
-                                            @enderror
                                         </div>
                                         <div>
                                             <label class="mb-1.5 block text-xs font-semibold text-slate-700">Dosen Pembimbing Akademik</label>
                                             <select name="dosen_pa_id" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
                                                 <option value="">Tidak ada dosen PA</option>
-                                                @foreach($lecturers as $advisor)
-                                                    <option value="{{ $advisor->id }}" @selected(($isEditingStudent ? old('dosen_pa_id', $student->dosen_pa_id) : $student->dosen_pa_id) == $advisor->id)>{{ $advisor->name }}</option>
+                                                @if($student->academicAdvisor && ! $student->academicAdvisor->is_active)
+                                                    <option value="{{ $student->academicAdvisor->id }}" @selected($studentAdvisorId == $student->academicAdvisor->id)>{{ $student->academicAdvisor->name }} (nonaktif, penugasan saat ini)</option>
+                                                @endif
+                                                @foreach($activeAdvisors as $advisor)
+                                                    <option value="{{ $advisor->id }}" @selected($studentAdvisorId == $advisor->id)>{{ $advisor->name }}</option>
                                                 @endforeach
                                             </select>
                                         </div>
@@ -337,16 +359,11 @@
                                                         Atur durasi beasiswa pada menu Kelola Beasiswa untuk melihat jadwal Alumni.
                                                     @endif
                                                 </p>
-                                                @error('award_start_date')
-                                                    @if(old('form_mode') === 'edit-student-'.$student->id)
-                                                        <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
-                                                    @endif
-                                                @enderror
                                             </div>
                                         @endif
                                         <div class="sm:col-span-2">
                                             <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
-                                                <input type="checkbox" name="is_active" value="1" @checked($student->is_active) class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                                <input type="checkbox" name="is_active" value="1" @checked($isEditingStudent ? old('is_active', false) : $student->is_active) class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                                                 <span>Akun mahasiswa aktif</span>
                                             </label>
                                         </div>

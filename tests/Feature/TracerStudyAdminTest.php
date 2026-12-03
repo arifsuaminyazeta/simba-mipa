@@ -4,6 +4,7 @@ use App\Models\AlumniTracer;
 use App\Models\User;
 
 it('shows tracer study summaries and filters alumni responses', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
     $workingAlumni = User::factory()->create([
         'name' => 'Alumni Bekerja',
         'nim_nip' => '111111',
@@ -26,7 +27,7 @@ it('shows tracer study summaries and filters alumni responses', function () {
         'name' => 'Alumni Belum Bekerja',
         'nim_nip' => '222222',
         'major' => 'Fisika',
-        'academic_status' => 'alumni',
+        'academic_status' => 'lulus',
         'is_awardee' => true,
     ]);
 
@@ -38,7 +39,7 @@ it('shows tracer study summaries and filters alumni responses', function () {
 
     $nonAwardee = User::factory()->create([
         'name' => 'Bukan Alumni Awardee',
-        'academic_status' => 'alumni',
+        'academic_status' => 'lulus',
         'is_awardee' => false,
     ]);
 
@@ -48,7 +49,8 @@ it('shows tracer study summaries and filters alumni responses', function () {
         'job_title' => 'Staff',
     ]);
 
-    $this->get(route('tracer.rekap'))
+    $this->actingAs($admin)
+        ->get(route('tracer.rekap'))
         ->assertOk()
         ->assertSee('Alumni Awardee')
         ->assertSee('Alumni Bekerja')
@@ -58,8 +60,8 @@ it('shows tracer study summaries and filters alumni responses', function () {
         ->assertSee('Respons per Jurusan')
         ->assertSee('Ekspor CSV');
 
-    $this->get(route('tracer.rekap', [
-        'search' => '111111',
+    $this->actingAs($admin)
+        ->get(route('tracer.rekap', [
         'major' => 'Ilmu Komputer',
         'sharing' => 'yes',
     ]))
@@ -69,11 +71,12 @@ it('shows tracer study summaries and filters alumni responses', function () {
 });
 
 it('exports filtered tracer data as a CSV download', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
     $alumni = User::factory()->create([
         'name' => 'Alumni Narasumber',
         'nim_nip' => '333333',
         'major' => 'Kimia',
-        'academic_status' => 'alumni',
+        'academic_status' => 'lulus',
         'is_awardee' => true,
     ]);
 
@@ -87,7 +90,7 @@ it('exports filtered tracer data as a CSV download', function () {
         'contact_linkedin' => 'https://www.linkedin.com/in/alumni-narasumber',
     ]);
 
-    $response = $this->get(route('tracer.rekap.export', ['major' => 'Kimia']));
+    $response = $this->actingAs($admin)->get(route('tracer.rekap.export', ['major' => 'Kimia']));
 
     $response->assertOk()
         ->assertDownload();

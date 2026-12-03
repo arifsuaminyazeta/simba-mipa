@@ -9,6 +9,8 @@ use Illuminate\Validation\Rule;
 
 class ScholarshipController extends Controller
 {
+    private const QUOTA_CONSUMING_STATUSES = ['approved_by_admin', 'loa_submitted', 'awardee_confirmed'];
+
     public function catalog(Request $request)
     {
         $filters = $request->validate([
@@ -19,7 +21,7 @@ class ScholarshipController extends Controller
         $scholarships = Scholarship::query()
             ->withCount([
                 'applications',
-                'applications as awardees_count' => fn ($query) => $query->where('status', 'approved_by_admin'),
+                'applications as awardees_count' => fn ($query) => $query->whereIn('status', self::QUOTA_CONSUMING_STATUSES),
             ])
             ->when($filters['search'] ?? null, function ($query, $search) {
                 $query->where(function ($query) use ($search) {
@@ -43,7 +45,7 @@ class ScholarshipController extends Controller
         $scholarships = Scholarship::query()
             ->withCount([
                 'applications',
-                'applications as awardees_count' => fn ($query) => $query->where('status', 'approved_by_admin'),
+                'applications as awardees_count' => fn ($query) => $query->whereIn('status', self::QUOTA_CONSUMING_STATUSES),
             ])
             ->when($request->search, function ($query, $search) {
                 $query->where(function ($query) use ($search) {
@@ -94,7 +96,7 @@ class ScholarshipController extends Controller
 
         $scholarship->loadCount([
             'applications',
-            'applications as awardees_count' => fn ($query) => $query->where('status', 'approved_by_admin'),
+            'applications as awardees_count' => fn ($query) => $query->whereIn('status', self::QUOTA_CONSUMING_STATUSES),
         ]);
 
         return view('beasiswa.show', compact('scholarship'));
@@ -105,7 +107,7 @@ class ScholarshipController extends Controller
         abort_unless($request->user()?->role === 'admin', 403);
 
         $scholarship->loadCount([
-            'applications as awardees_count' => fn ($query) => $query->where('status', 'approved_by_admin'),
+            'applications as awardees_count' => fn ($query) => $query->whereIn('status', self::QUOTA_CONSUMING_STATUSES),
         ]);
 
         return view('beasiswa.edit', compact('scholarship'));
@@ -117,12 +119,12 @@ class ScholarshipController extends Controller
 
         $data = $this->validatedData($request);
         $awardeesCount = $scholarship->applications()
-            ->where('status', 'approved_by_admin')
+            ->whereIn('status', self::QUOTA_CONSUMING_STATUSES)
             ->count();
 
         if ($data['quota'] !== null && $data['quota'] < $awardeesCount) {
             return back()->withErrors([
-                'quota' => "Kuota tidak boleh lebih kecil dari jumlah awardee terkonfirmasi ({$awardeesCount}).",
+                'quota' => "Kuota tidak boleh lebih kecil dari jumlah awardee yang disetujui admin atau sedang menunggu/sudah dikonfirmasi melalui LoA/SK ({$awardeesCount}).",
             ])->withInput();
         }
 

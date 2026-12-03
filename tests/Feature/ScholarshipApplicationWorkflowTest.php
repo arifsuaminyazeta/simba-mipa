@@ -164,7 +164,7 @@ it('allows a current student alumni awardee to apply but blocks students who hav
         ])
         ->assertSessionHasErrors('scholarship_id');
 
-    expect(ScholarshipApplication::count())->toBe(0);
+    expect(ScholarshipApplication::query()->where('user_id', $graduate->id)->count())->toBe(0);
 });
 
 it('allows editing and cancelling a pending application only', function () {

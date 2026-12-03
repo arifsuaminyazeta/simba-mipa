@@ -46,6 +46,13 @@ class UserController extends Controller
             ->paginate(10, ['*'], 'lecturers_page')
             ->withQueryString();
 
+        $activeAdvisors = User::query()
+            ->where('role', 'dosen_pa')
+            ->where('is_active', true)
+            ->orderBy('major')
+            ->orderBy('name')
+            ->get();
+
         $studentQuery = User::query()
             ->where('role', 'mahasiswa')
             ->with(['academicAdvisor', 'latestConfirmedScholarshipApplication.scholarship'])
@@ -92,6 +99,7 @@ class UserController extends Controller
         return view('users.index', compact(
             'activeTab',
             'lecturers',
+            'activeAdvisors',
             'activeStudentCount',
             'assignedStudentCount',
             'unassignedStudentCount',
@@ -134,7 +142,12 @@ class UserController extends Controller
             'award_start_date' => ['nullable', 'date'],
             'dosen_pa_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where(fn ($query) => $query
                 ->where('role', 'dosen_pa')
-                ->where('is_active', true))],
+                ->where(function ($advisorQuery) use ($student) {
+                    $advisorQuery->where('is_active', true);
+                    if ($student->dosen_pa_id !== null) {
+                        $advisorQuery->orWhere('id', $student->dosen_pa_id);
+                    }
+                }))],
             'is_active' => ['sometimes', 'boolean'],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ]);

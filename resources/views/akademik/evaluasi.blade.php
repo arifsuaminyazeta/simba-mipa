@@ -82,7 +82,7 @@
             </div>
 
             <!-- Filter Lengkap Sisi Admin -->
-            <form method="GET" action="{{ route('akademik.evaluasi') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+            <form method="GET" action="{{ route('akademik.evaluasi') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-2.5">
                 <div class="lg:col-span-2">
                     <input id="search" type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama, NIM, beasiswa..." class="w-full rounded-xl border-slate-200 text-xs focus:border-blue-500 focus:ring-blue-500">
                 </div>
@@ -111,6 +111,26 @@
                         <option value="">Semua Beasiswa</option>
                         @foreach($scholarships as $sch)
                             <option value="{{ $sch->id }}" @selected(($filters['scholarship_id'] ?? '') == $sch->id)>{{ $sch->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label class="sr-only" for="major">Filter jurusan</label>
+                    <select id="major" name="major" class="w-full rounded-xl border-slate-200 text-xs focus:border-blue-500 focus:ring-blue-500 text-slate-700">
+                        <option value="">Semua Jurusan</option>
+                        @foreach($majors as $major)
+                            <option value="{{ $major }}" @selected(($filters['major'] ?? '') === $major)>{{ $major }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label class="sr-only" for="semester_ke">Filter semester</label>
+                    <select id="semester_ke" name="semester_ke" class="w-full rounded-xl border-slate-200 text-xs focus:border-blue-500 focus:ring-blue-500 text-slate-700">
+                        <option value="">Semua Semester</option>
+                        @foreach(range(1, 14) as $semester)
+                            <option value="{{ $semester }}" @selected(($filters['semester_ke'] ?? '') == $semester)>Semester {{ $semester }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -186,7 +206,7 @@
                                 <p class="text-[10px] text-slate-400 mt-0.5">{{ $evaluation->scholarship->provider ?? '-' }} (Min: {{ number_format((float) ($evaluation->scholarship->min_gpa ?? 3.0), 2) }})</p>
                             </td>
                             <td class="px-4 py-4 text-center text-slate-600 font-medium">{{ $evaluation->semester_ke }}</td>
-                            <td class="px-4 py-4 text-center font-bold {{ $evaluation->ips_score < ($evaluation->scholarship->min_gpa ?? 3.0) ? 'text-rose-600' : ($evaluation->ips_score < ($evaluation->scholarship->min_gpa ?? 3.0) + 0.25 ? 'text-amber-600' : 'text-emerald-600') }}">
+                            <td class="px-4 py-4 text-center font-bold text-slate-700">
                                 {{ number_format((float) $evaluation->ips_score, 2, ',', '.') }}
                             </td>
                             <td class="px-4 py-4 text-center">

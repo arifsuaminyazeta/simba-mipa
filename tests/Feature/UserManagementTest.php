@@ -81,6 +81,7 @@ it('shows only the selected user type in user management', function () {
     $lecturer = User::factory()->create([
         'name' => 'Dosen Khusus Tab',
         'role' => 'dosen_pa',
+        'is_active' => false,
     ]);
     $student = User::factory()->create([
         'name' => 'Mahasiswa Khusus Tab',
@@ -98,6 +99,129 @@ it('shows only the selected user type in user management', function () {
         ->assertOk()
         ->assertSee($student->name)
         ->assertDontSee($lecturer->name);
+});
+
+it('filters students by major and academic status and offers only active advisors', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $activeAdvisor = User::factory()->create([
+        'name' => 'Dosen Aktif Filter',
+        'role' => 'dosen_pa',
+        'is_active' => true,
+    ]);
+    $inactiveAdvisor = User::factory()->create([
+        'name' => 'Dosen Nonaktif Filter',
+        'role' => 'dosen_pa',
+        'is_active' => false,
+    ]);
+    $matchingStudent = User::factory()->create([
+        'name' => 'Mahasiswa Matematika Aktif',
+        'role' => 'mahasiswa',
+        'major' => 'Matematika',
+        'academic_status' => 'aktif',
+        'dosen_pa_id' => $activeAdvisor->id,
+    ]);
+    $otherStudent = User::factory()->create([
+        'name' => 'Mahasiswa Fisika Cuti',
+        'role' => 'mahasiswa',
+        'major' => 'Fisika',
+        'academic_status' => 'cuti',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('users.index', [
+            'tab' => 'mahasiswa',
+            'major' => 'Matematika',
+            'academic_status' => 'aktif',
+        ]))
+        ->assertOk()
+        ->assertSee($matchingStudent->name)
+        ->assertSee($activeAdvisor->name)
+        ->assertDontSee($otherStudent->name)
+        ->assertDontSee($inactiveAdvisor->name)
+        ->assertSee('name="major"', false)
+        ->assertSee('name="academic_status"', false)
+        ->assertSee('value="Matematika" selected', false)
+        ->assertSee('value="aktif" selected', false);
+
+    $this->actingAs($admin)
+        ->put(route('users.students.update', $matchingStudent), [
+            'name' => $matchingStudent->name,
+            'email' => $matchingStudent->email,
+            'nim_nip' => $matchingStudent->nim_nip,
+            'major' => $matchingStudent->major,
+            'student_category' => 'umum',
+            'academic_status' => 'aktif',
+            'dosen_pa_id' => $inactiveAdvisor->id,
+            'is_active' => '1',
+        ])
+        ->assertSessionHasErrors('dosen_pa_id');
+});
+
+it('retains a currently assigned inactive advisor but does not offer inactive advisors for new assignments', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $inactiveAdvisor = User::factory()->create([
+        'name' => 'Dosen Nonaktif Saat Ini',
+        'role' => 'dosen_pa',
+        'is_active' => false,
+    ]);
+    $student = User::factory()->create([
+        'role' => 'mahasiswa',
+        'nim_nip' => '202400789',
+        'major' => 'Matematika',
+        'academic_status' => 'aktif',
+        'dosen_pa_id' => $inactiveAdvisor->id,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('users.index', ['tab' => 'mahasiswa']))
+        ->assertOk()
+        ->assertSee('Dosen Nonaktif Saat Ini (nonaktif, penugasan saat ini)');
+
+    $this->actingAs($admin)
+        ->put(route('users.students.update', $student), [
+            'name' => $student->name,
+            'email' => $student->email,
+            'nim_nip' => $student->nim_nip,
+            'major' => $student->major,
+            'student_category' => 'umum',
+            'academic_status' => 'aktif',
+            'dosen_pa_id' => $inactiveAdvisor->id,
+            'is_active' => '1',
+        ])
+        ->assertRedirect(route('users.index', ['student_category' => 'umum']));
+
+    expect($student->fresh()->dosen_pa_id)->toBe($inactiveAdvisor->id);
+});
+
+it('preserves student edit values and displays validation errors after an invalid update', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $existingStudent = User::factory()->create([
+        'role' => 'mahasiswa',
+        'email' => 'already-used@example.test',
+    ]);
+    $student = User::factory()->create(['role' => 'mahasiswa']);
+    $student->update([
+        'nim_nip' => '202400890',
+        'major' => 'Matematika',
+    ]);
+
+    $this->actingAs($admin)
+        ->from(route('users.index', ['tab' => 'mahasiswa']))
+        ->followingRedirects()
+        ->put(route('users.students.update', $student), [
+            'form_mode' => 'edit-student-' . $student->id,
+            'name' => 'Nama Baru Tertahan',
+            'email' => $existingStudent->email,
+            'nim_nip' => $student->nim_nip,
+            'major' => $student->major,
+            'student_category' => 'umum',
+            'academic_status' => 'aktif',
+            'is_active' => '1',
+        ])
+        ->assertOk()
+        ->assertSee('value="Nama Baru Tertahan"', false)
+        ->assertSee('Periksa kembali data yang dimasukkan:')
+        ->assertSee('already been taken');
 });
 
 it('shows an awardee alumni date and lets administrators set a missing start date', function () {
@@ -205,7 +329,7 @@ it('keeps an alumni awardee academically active with their advisor and allows re
         ->assertSee('Aktif Kuliah')
         ->assertSee('Alumni Awardee');
 
-    $this->actingAs($student)
+    $this->actingAs($student->fresh())
         ->get(route('dashboard.mahasiswa'))
         ->assertOk()
         ->assertSee('Alumni Awardee (Masih Kuliah)')
@@ -218,6 +342,8 @@ it('reclassifies graduated awardees as alumni awardees and counts the filtered a
     $graduatingAwardee = User::factory()->create([
         'name' => 'Awardee Lulus',
         'role' => 'mahasiswa',
+        'nim_nip' => '202400999',
+        'major' => 'Matematika',
         'academic_status' => 'aktif',
         'is_awardee' => true,
         'is_alumni_awardee' => false,

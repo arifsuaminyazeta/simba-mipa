@@ -220,17 +220,17 @@ class ScholarshipApplicationController extends Controller
     {
         abort_unless($request->user()?->role === 'admin', 403);
 
-        $search =$request->search;
+        $search = trim((string) $request->input('search', ''));
         $recommendationApplications = ScholarshipApplication::with(['user', 'scholarship'])
             ->where('status', 'verified_by_dosen')
-            ->when($search, fn ($query,$term) => $query->whereHas('user', fn ($query) => $query->where('name', 'like', "\%{$term}%")))
+            ->when($search !== '', fn ($query) => $query->whereHas('user', fn ($userQuery) => $userQuery->where('name', 'like', "%{$search}%")))
             ->latest()
             ->paginate(10, ['*'], 'recommendations_page')
             ->withQueryString();
 
         $loaApplications = ScholarshipApplication::with(['user', 'scholarship'])
             ->where('status', 'loa_submitted')
-            ->when($search, fn ($query,$term) => $query->whereHas('user', fn ($query) => $query->where('name', 'like', "\%{$term}%")))
+            ->when($search !== '', fn ($query) => $query->whereHas('user', fn ($userQuery) => $userQuery->where('name', 'like', "%{$search}%")))
             ->latest()
             ->paginate(10, ['*'], 'loa_page')
             ->withQueryString();

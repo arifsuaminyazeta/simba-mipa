@@ -100,13 +100,19 @@
     </section>
 
     <section class="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
-        <div class="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div>
-                <h2 class="text-sm font-bold text-slate-800">Rekam Karier Alumni Awardee</h2>
-                <p class="text-xs text-slate-400 mt-0.5">Kontak hanya ditampilkan untuk alumni yang bersedia menjadi narasumber.</p>
+        <div class="p-5 border-b border-slate-100 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-800">Rekam Karier Alumni Awardee</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Kontak hanya ditampilkan untuk alumni yang bersedia menjadi narasumber.</p>
+                </div>
+                <a href="{{ route('tracer.rekap.export', request()->only(['search', 'major', 'employment_status', 'sharing'])) }}" class="inline-flex shrink-0 items-center justify-center gap-2 px-4 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h10l4 4v12a2 2 0 01-2 2z"/></svg>
+                    Ekspor CSV
+                </a>
             </div>
-            <div class="flex flex-col lg:flex-row gap-2">
-            <form method="GET" action="{{ route('tracer.rekap') }}" class="flex flex-col sm:flex-row flex-wrap gap-2">
+
+            <form method="GET" action="{{ route('tracer.rekap') }}" class="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                 <label class="sr-only" for="search">Cari alumni atau pekerjaan</label>
                 <input id="search" type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama, NIM, pekerjaan..." class="w-full sm:w-52 rounded-xl border-slate-200 text-xs focus:border-blue-500 focus:ring-blue-500">
                 <label class="sr-only" for="major">Filter jurusan</label>
@@ -134,11 +140,6 @@
                     <a href="{{ route('tracer.rekap') }}" class="inline-flex items-center justify-center px-3 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50">Reset</a>
                 @endif
             </form>
-            <a href="{{ route('tracer.rekap.export', request()->only(['search', 'major', 'employment_status', 'sharing'])) }}" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h10l4 4v12a2 2 0 01-2 2z"/></svg>
-                Ekspor CSV
-            </a>
-            </div>
         </div>
 
         <div class="overflow-x-auto">
