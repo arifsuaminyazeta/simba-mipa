@@ -143,7 +143,7 @@ class ScholarshipController extends Controller
 
         $scholarship->delete();
 
-        return back()->with('success', 'Beasiswa berhasil dihapus.');
+        return redirect()->route('beasiswa.index')->with('success', 'Beasiswa berhasil dihapus.');
     }
 
     private function validatedData(Request $request): array

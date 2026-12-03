@@ -33,6 +33,7 @@ class UserController extends Controller
             || $request->filled('students_page');
 
         $activeTab = $filters['tab'] ?? ($hasStudentFilter ? 'mahasiswa' : 'dosen_pa');
+        $majors = self::MAJORS;
 
         $lecturers = User::query()
             ->where('role', 'dosen_pa')
@@ -51,7 +52,7 @@ class UserController extends Controller
             ->where('is_active', true)
             ->orderBy('major')
             ->orderBy('name')
-            ->get();
+            ->get(['id', 'name', 'major']);
 
         $studentQuery = User::query()
             ->where('role', 'mahasiswa')
@@ -100,6 +101,7 @@ class UserController extends Controller
             'activeTab',
             'lecturers',
             'activeAdvisors',
+            'majors',
             'activeStudentCount',
             'assignedStudentCount',
             'unassignedStudentCount',

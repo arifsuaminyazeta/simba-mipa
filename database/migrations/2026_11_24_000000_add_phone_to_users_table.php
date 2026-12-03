@@ -10,7 +10,7 @@ return new class extends Migration
     {
         if (! Schema::hasColumn('users', 'phone')) {
             Schema::table('users', function (Blueprint $table) {
-                $table->string('phone', 20)->nullable()->after('is_active');
+                $table->string('phone', 30)->nullable()->after('is_active');
             });
         }
     }

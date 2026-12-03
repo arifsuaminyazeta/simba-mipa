@@ -13,7 +13,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('provider');
             $table->text('description')->nullable();
-            $table->string('registration_url');
+            $table->string('registration_url')->nullable();
             $table->decimal('min_gpa', 3, 2);
             $table->integer('quota')->nullable();
             $table->date('open_date');

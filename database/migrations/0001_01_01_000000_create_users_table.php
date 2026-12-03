@@ -20,7 +20,7 @@ return new class extends Migration
             $table->enum('academic_status', ['aktif', 'cuti', 'lulus'])->nullable();
             $table->boolean('is_awardee')->default(false);
             $table->boolean('is_active')->default(true);
-            $table->string('phone', 20)->nullable();
+            $table->string('phone', 30)->nullable();
             $table->string('avatar')->nullable();
             $table->foreignId('dosen_pa_id')->nullable()->constrained('users')->nullOnDelete();
             $table->rememberToken();

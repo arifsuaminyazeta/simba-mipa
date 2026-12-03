@@ -26,7 +26,8 @@ it('allows administrators to create lecturers and map active students', function
         ->get(route('users.index'))
         ->assertOk()
         ->assertSee('Manajemen Pengguna')
-        ->assertSee('Dosen Pembimbing');
+        ->assertSee('Dosen Pembimbing')
+        ->assertSee('type="hidden" name="is_active" value="0"', false);
 
     $this->actingAs($admin)
         ->post(route('users.store'), [
@@ -34,14 +35,49 @@ it('allows administrators to create lecturers and map active students', function
             'email' => 'dosen.baru@example.test',
             'nim_nip' => '198001012009011001',
             'major' => 'Fisika',
+            'phone' => str_repeat('8', 25),
+            'is_active' => '0',
             'password' => 'password123',
             'password_confirmation' => 'password123',
         ])
         ->assertRedirect(route('users.index'));
 
     $createdLecturer = User::query()->where('email', 'dosen.baru@example.test')->firstOrFail();
-    expect($createdLecturer->role)->toBe('dosen_pa');
-    expect($createdLecturer->academic_status)->toBe('aktif');
+    expect($createdLecturer->role)->toBe('dosen_pa')
+        ->and($createdLecturer->academic_status)->toBe('aktif')
+        ->and($createdLecturer->phone)->toBe(str_repeat('8', 25))
+        ->and($createdLecturer->is_active)->toBeFalse();
+
+    $passwordHash = $createdLecturer->getAuthPassword();
+
+    $this->actingAs($admin)
+        ->put(route('users.update', $createdLecturer), [
+            'name' => 'Dosen Baru Diperbarui',
+            'email' => $createdLecturer->email,
+            'nim_nip' => $createdLecturer->nim_nip,
+            'major' => 'Fisika',
+            'phone' => str_repeat('9', 25),
+            'is_active' => '1',
+        ])
+        ->assertRedirect(route('users.index'));
+
+    expect($createdLecturer->fresh()->name)->toBe('Dosen Baru Diperbarui')
+        ->and($createdLecturer->fresh()->phone)->toBe(str_repeat('9', 25))
+        ->and($createdLecturer->fresh()->is_active)->toBeTrue()
+        ->and($createdLecturer->fresh()->getAuthPassword())->toBe($passwordHash);
+
+    $this->actingAs($admin)
+        ->put(route('users.update', $createdLecturer), [
+            'name' => 'Dosen Baru Diperbarui',
+            'email' => $createdLecturer->email,
+            'nim_nip' => $createdLecturer->nim_nip,
+            'major' => 'Fisika',
+            'phone' => str_repeat('9', 25),
+            'is_active' => '0',
+        ])
+        ->assertRedirect(route('users.index'));
+
+    expect($createdLecturer->fresh()->is_active)->toBeFalse();
 
     $this->actingAs($admin)
         ->get(route('users.advisees', $lecturer))
@@ -99,6 +135,63 @@ it('shows only the selected user type in user management', function () {
         ->assertOk()
         ->assertSee($student->name)
         ->assertDontSee($lecturer->name);
+});
+
+it('shows every active lecturer as an advisor option and excludes inactive lecturers', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    foreach (range(1, 11) as $index) {
+        User::factory()->create([
+            'name' => "Dosen PA {$index}",
+            'role' => 'dosen_pa',
+            'major' => 'Matematika',
+            'is_active' => true,
+        ]);
+    }
+
+    $inactiveLecturer = User::factory()->create([
+        'name' => 'Dosen PA Nonaktif',
+        'role' => 'dosen_pa',
+        'major' => 'Matematika',
+        'is_active' => false,
+    ]);
+    User::factory()->create([
+        'name' => 'Mahasiswa Untuk Opsi PA',
+        'role' => 'mahasiswa',
+        'major' => 'Matematika',
+        'academic_status' => 'aktif',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('users.index', ['tab' => 'mahasiswa']))
+        ->assertOk()
+        ->assertSee('Dosen PA 11 · Matematika')
+        ->assertDontSee($inactiveLecturer->name);
+});
+
+it('shows only database-mapped students on the lecturer dashboard', function () {
+    $lecturer = User::factory()->create([
+        'name' => 'Dosen PA Aktual',
+        'role' => 'dosen_pa',
+        'major' => 'Ilmu Komputer',
+    ]);
+    $assignedStudent = User::factory()->create([
+        'name' => 'Mahasiswa Bimbingan Aktual',
+        'role' => 'mahasiswa',
+        'dosen_pa_id' => $lecturer->id,
+    ]);
+    $unassignedStudent = User::factory()->create([
+        'name' => 'Mahasiswa Tanpa Pembimbing',
+        'role' => 'mahasiswa',
+        'dosen_pa_id' => null,
+    ]);
+
+    $this->actingAs($lecturer)
+        ->get(route('dashboard.dosen'))
+        ->assertOk()
+        ->assertSee($lecturer->name)
+        ->assertSee($assignedStudent->name)
+        ->assertDontSee($unassignedStudent->name);
 });
 
 it('filters students by major and academic status and offers only active advisors', function () {
@@ -209,7 +302,7 @@ it('preserves student edit values and displays validation errors after an invali
         ->from(route('users.index', ['tab' => 'mahasiswa']))
         ->followingRedirects()
         ->put(route('users.students.update', $student), [
-            'form_mode' => 'edit-student-' . $student->id,
+            'form_mode' => 'edit-student-'.$student->id,
             'name' => 'Nama Baru Tertahan',
             'email' => $existingStudent->email,
             'nim_nip' => $student->nim_nip,
@@ -342,8 +435,8 @@ it('reclassifies graduated awardees as alumni awardees and counts the filtered a
     $graduatingAwardee = User::factory()->create([
         'name' => 'Awardee Lulus',
         'role' => 'mahasiswa',
-        'nim_nip' => '202400999',
-        'major' => 'Matematika',
+        'nim_nip' => '202400789',
+        'major' => 'Fisika',
         'academic_status' => 'aktif',
         'is_awardee' => true,
         'is_alumni_awardee' => false,

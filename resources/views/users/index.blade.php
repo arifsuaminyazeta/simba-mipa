@@ -85,7 +85,7 @@
                         @php $createMajor = old('form_mode') === 'create' ? old('major') : null; @endphp
                         <select id="create-major" name="major" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
                             <option value="">Pilih jurusan</option>
-                            @foreach(['Ilmu Komputer', 'Matematika', 'Fisika', 'Kimia', 'Biologi'] as $major)
+                            @foreach($majors as $major)
                                 <option value="{{ $major }}" @selected($createMajor === $major)>{{ $major }}</option>
                             @endforeach
                         </select>
@@ -96,6 +96,7 @@
                     </div>
                     <div class="sm:col-span-2">
                         <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                            <input type="hidden" name="is_active" value="0">
                             <input type="checkbox" name="is_active" value="1" @checked(old('form_mode') === 'create' ? old('is_active', 1) : true) class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                             <span>Akun dosen aktif</span>
                         </label>
@@ -344,7 +345,7 @@
                                                     <option value="{{ $student->academicAdvisor->id }}" @selected($studentAdvisorId == $student->academicAdvisor->id)>{{ $student->academicAdvisor->name }} (nonaktif, penugasan saat ini)</option>
                                                 @endif
                                                 @foreach($activeAdvisors as $advisor)
-                                                    <option value="{{ $advisor->id }}" @selected($studentAdvisorId == $advisor->id)>{{ $advisor->name }}</option>
+                                                    <option value="{{ $advisor->id }}" @selected($studentAdvisorId == $advisor->id)>{{ $advisor->name }} · {{ $advisor->major }}</option>
                                                 @endforeach
                                             </select>
                                         </div>
@@ -526,6 +527,7 @@
                                         </div>
                                         <div class="sm:col-span-2">
                                             <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                                                <input type="hidden" name="is_active" value="0">
                                                 <input type="checkbox" name="is_active" value="1" @checked(old('lecturer_id') == $lecturer->id ? old('is_active', 0) : $lecturer->is_active) class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                                                 <span>Akun dosen aktif</span>
                                             </label>
