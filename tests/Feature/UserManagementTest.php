@@ -317,7 +317,7 @@ it('preserves student edit values and displays validation errors after an invali
         ->assertSee('already been taken');
 });
 
-it('shows an awardee alumni date and lets administrators set a missing start date', function () {
+it('shows the confirmed LoA date in the scholarship period and does not edit it from student management', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $student = User::factory()->create([
         'name' => 'Awardee Tanpa Tanggal',
@@ -350,9 +350,14 @@ it('shows an awardee alumni date and lets administrators set a missing start dat
     $this->actingAs($admin)
         ->get(route('users.index', ['tab' => 'mahasiswa']))
         ->assertOk()
-        ->assertSee('Tanggal mulai belum diisi');
+        ->assertSee('Tanggal mulai belum diisi')
+        ->assertDontSee('name="award_start_date"', false);
 
     $startDate = today()->subYear()->subDay()->toDateString();
+    $application->update([
+        'award_start_date' => $startDate,
+        'award_duration_months' => 12,
+    ]);
 
     $this->actingAs($admin)
         ->put(route('users.students.update', $student), [
@@ -363,7 +368,7 @@ it('shows an awardee alumni date and lets administrators set a missing start dat
             'phone' => $student->phone,
             'student_category' => 'awardee',
             'academic_status' => 'aktif',
-            'award_start_date' => $startDate,
+            'award_start_date' => today()->toDateString(),
             'is_active' => '1',
         ])
         ->assertRedirect(route('users.index', ['student_category' => 'awardee']));
@@ -374,6 +379,13 @@ it('shows an awardee alumni date and lets administrators set a missing start dat
     $this->actingAs($admin)
         ->get(route('users.index', ['tab' => 'mahasiswa', 'student_category' => 'awardee']))
         ->assertOk()
+        ->assertSee('Masa Beasiswa')
+        ->assertDontSee('name="award_start_date"', false)
+        ->assertSee('Mulai:')
+        ->assertSee(today()->subYear()->subDay()->format('d M Y'))
+        ->assertSee('Selesai:')
+        ->assertSee(today()->subYear()->subDay()->addMonthsNoOverflow(12)->format('d M Y'))
+        ->assertSee('Dari konfirmasi LoA/SK')
         ->assertSee('Jadwal ubah ke Alumni');
 });
 

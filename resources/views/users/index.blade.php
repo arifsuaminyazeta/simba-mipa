@@ -155,33 +155,33 @@
 
         <form method="GET" action="{{ route('users.index') }}" class="p-5 border-b border-slate-100 bg-slate-50/40">
             <input type="hidden" name="tab" value="mahasiswa">
-            <div class="flex flex-col lg:flex-row gap-3">
-                <label class="relative flex-1">
+            <div class="flex flex-col gap-3 xl:flex-row xl:items-center">
+                <label class="relative xl:min-w-[280px] xl:flex-1">
                     <span class="sr-only">Cari mahasiswa</span>
                     <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 18a7 7 0 110-14 7 7 0 010 14z"/></svg>
                     <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama, NPM, atau email" class="w-full rounded-xl border-slate-200 pl-9 text-xs focus:border-blue-500 focus:ring-blue-500">
                 </label>
-                <select name="student_category" class="rounded-xl border-slate-200 text-xs focus:border-blue-500 focus:ring-blue-500 lg:w-52">
+                <select name="student_category" class="w-full rounded-xl border-slate-200 text-xs focus:border-blue-500 focus:ring-blue-500 xl:w-40 xl:shrink-0">
                     <option value="">Semua status</option>
                     <option value="umum" @selected(request('student_category') === 'umum')>Mahasiswa Umum</option>
                     <option value="awardee" @selected(request('student_category') === 'awardee')>Awardee Aktif</option>
                     <option value="alumni_awardee" @selected(request('student_category') === 'alumni_awardee')>Alumni Awardee</option>
                 </select>
-                <select name="major" aria-label="Filter jurusan" class="rounded-xl border-slate-200 text-xs focus:border-blue-500 focus:ring-blue-500 lg:w-52">
+                <select name="major" aria-label="Filter jurusan" class="w-full rounded-xl border-slate-200 text-xs focus:border-blue-500 focus:ring-blue-500 xl:w-40 xl:shrink-0">
                     <option value="">Semua jurusan</option>
                     @foreach(['Ilmu Komputer', 'Matematika', 'Fisika', 'Kimia', 'Biologi'] as $major)
                         <option value="{{ $major }}" @selected(request('major') === $major)>{{ $major }}</option>
                     @endforeach
                 </select>
-                <select name="academic_status" aria-label="Filter status akademik" class="rounded-xl border-slate-200 text-xs focus:border-blue-500 focus:ring-blue-500 lg:w-52">
+                <select name="academic_status" aria-label="Filter status akademik" class="w-full rounded-xl border-slate-200 text-xs focus:border-blue-500 focus:ring-blue-500 xl:w-40 xl:shrink-0">
                     <option value="">Semua status akademik</option>
                     <option value="aktif" @selected(request('academic_status') === 'aktif')>Aktif kuliah</option>
                     <option value="cuti" @selected(request('academic_status') === 'cuti')>Cuti</option>
                     <option value="lulus" @selected(request('academic_status') === 'lulus')>Lulus kuliah</option>
                 </select>
-                <button type="submit" class="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors">Terapkan</button>
+                <button type="submit" class="w-full px-3 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors xl:w-auto xl:shrink-0">Terapkan</button>
                 @if(request()->has('search') || request()->has('student_category') || request()->has('major') || request()->has('academic_status'))
-                    <a href="{{ route('users.index', ['tab' => 'mahasiswa']) }}" class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50">Reset</a>
+                    <a href="{{ route('users.index', ['tab' => 'mahasiswa']) }}" class="inline-flex w-full items-center justify-center px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold hover:bg-slate-50 xl:w-auto xl:shrink-0">Reset</a>
                 @endif
             </div>
         </form>
@@ -193,7 +193,7 @@
                         <th class="px-6 py-3.5">Mahasiswa</th>
                         <th class="px-5 py-3.5 whitespace-nowrap">Status Akademik</th>
                         <th class="px-5 py-3.5 whitespace-nowrap">Status Beasiswa</th>
-                        <th class="min-w-[150px] px-5 py-3.5 whitespace-nowrap">Jadwal Alumni</th>
+                        <th class="min-w-[170px] px-5 py-3.5 whitespace-nowrap">Masa Beasiswa</th>
                         <th class="min-w-[150px] px-5 py-3.5 whitespace-nowrap">Dosen PA</th>
                         <th class="px-6 py-3.5 text-right">Aksi</th>
                     </tr>
@@ -252,11 +252,11 @@
                                     @elseif(! $awardDurationMonths)
                                         <span class="text-[11px] font-medium text-amber-600">Durasi belum diatur</span>
                                     @else
-                                        <p class="text-xs font-semibold text-slate-700">{{ $expectedEndDate->format('d M Y') }}</p>
+                                        <p class="text-[11px] text-slate-500">Mulai: <span class="font-semibold text-slate-700">{{ $awardeeApplication->award_start_date->format('d M Y') }}</span></p>
+                                        <p class="mt-0.5 text-[11px] text-slate-500">Selesai: <span class="font-semibold text-slate-700">{{ $expectedEndDate->format('d M Y') }}</span></p>
+                                        <p class="mt-0.5 text-[10px] text-slate-400">Dari konfirmasi LoA/SK · {{ $awardDurationMonths }} bulan</p>
                                         @if($studentCategory === 'awardee' && $expectedEndDate->lessThanOrEqualTo(today()))
                                             <p class="mt-0.5 text-[10px] font-semibold text-amber-600">Jadwal ubah ke Alumni</p>
-                                        @else
-                                            <p class="mt-0.5 text-[10px] text-slate-400">{{ $studentCategory === 'alumni_awardee' ? 'Akhir beasiswa' : 'Perkiraan akhir beasiswa' }}</p>
                                         @endif
                                     @endif
                                 @else
@@ -349,19 +349,6 @@
                                                 @endforeach
                                             </select>
                                         </div>
-                                        @if($awardeeApplication)
-                                            <div class="sm:col-span-2">
-                                                <label class="mb-1.5 block text-xs font-semibold text-slate-700">Tanggal mulai beasiswa</label>
-                                                <input type="date" name="award_start_date" value="{{ old('form_mode') === 'edit-student-'.$student->id ? old('award_start_date') : $awardeeApplication->award_start_date?->format('Y-m-d') }}" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
-                                                <p class="mt-1 text-[11px] text-slate-400">
-                                                    @if($awardDurationMonths)
-                                                        Durasi {{ $awardDurationMonths }} bulan; tanggal selesai dihitung otomatis.
-                                                    @else
-                                                        Atur durasi beasiswa pada menu Kelola Beasiswa untuk melihat jadwal Alumni.
-                                                    @endif
-                                                </p>
-                                            </div>
-                                        @endif
                                         <div class="sm:col-span-2">
                                             <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                                                 <input type="checkbox" name="is_active" value="1" @checked($isEditingStudent ? old('is_active', false) : $student->is_active) class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">

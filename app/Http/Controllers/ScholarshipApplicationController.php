@@ -220,30 +220,56 @@ class ScholarshipApplicationController extends Controller
     {
         abort_unless($request->user()?->role === 'admin', 403);
 
-        $search = trim((string) $request->input('search', ''));
-        $recommendationApplications = ScholarshipApplication::with(['user', 'scholarship'])
-            ->where('status', 'verified_by_dosen')
-            ->when($search !== '', fn ($query) => $query->whereHas('user', fn ($userQuery) => $userQuery->where('name', 'like', "%{$search}%")))
-            ->latest()
-            ->paginate(10, ['*'], 'recommendations_page')
-            ->withQueryString();
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', Rule::in(['all', 'pending', 'approved', 'rejected'])],
+        ]);
+        $search = trim((string) ($filters['search'] ?? ''));
+        $statusFilter = $filters['status'] ?? 'all';
 
-        $loaApplications = ScholarshipApplication::with(['user', 'scholarship'])
-            ->where('status', 'loa_submitted')
-            ->when($search !== '', fn ($query) => $query->whereHas('user', fn ($userQuery) => $userQuery->where('name', 'like', "%{$search}%")))
-            ->latest()
-            ->paginate(10, ['*'], 'loa_page')
-            ->withQueryString();
+        $applicationsForStatuses = function (array $statuses, string $pageName) use ($search) {
+            return ScholarshipApplication::with(['user', 'scholarship'])
+                ->whereIn('status', $statuses)
+                ->when($search !== '', function ($query) use ($search) {
+                    $term = '%' . mb_strtolower($search) . '%';
+                    $query->whereHas('user', fn ($userQuery) => $userQuery
+                        ->whereRaw('LOWER(name) LIKE ?', [$term]));
+                })
+                ->latest()
+                ->paginate(10, ['*'], $pageName)
+                ->withQueryString();
+        };
+
+        $showPending = in_array($statusFilter, ['all', 'pending'], true);
+        $showApproved = in_array($statusFilter, ['all', 'approved'], true);
+        $showRejected = in_array($statusFilter, ['all', 'rejected'], true);
+
+        $recommendationApplications = $showPending
+            ? $applicationsForStatuses(['verified_by_dosen'], 'recommendations_page')
+            : null;
+        $loaApplications = $showPending
+            ? $applicationsForStatuses(['loa_submitted'], 'loa_page')
+            : null;
+        $approvedApplications = $showApproved
+            ? $applicationsForStatuses(['approved_by_admin', 'awardee_confirmed'], 'approved_page')
+            : null;
+        $rejectedApplications = $showRejected
+            ? $applicationsForStatuses(['rejected_by_admin'], 'rejected_page')
+            : null;
 
         $countPending = ScholarshipApplication::whereIn('status', ['verified_by_dosen', 'loa_submitted'])->count();
-        $countApproved = ScholarshipApplication::whereIn('status', ['approved_by_admin', 'awardee_confirmed'])->count();$countRejected = ScholarshipApplication::where('status', 'rejected_by_admin')->count();
+        $countApproved = ScholarshipApplication::whereIn('status', ['approved_by_admin', 'awardee_confirmed'])->count();
+        $countRejected = ScholarshipApplication::where('status', 'rejected_by_admin')->count();
 
         return view('verifikasi.akhir', compact(
             'recommendationApplications',
             'loaApplications',
+            'approvedApplications',
+            'rejectedApplications',
             'countPending',
             'countApproved',
-            'countRejected'
+            'countRejected',
+            'statusFilter'
         ));
     }
 

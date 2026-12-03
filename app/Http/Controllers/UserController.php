@@ -6,7 +6,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
@@ -141,7 +140,6 @@ class UserController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'student_category' => ['required', Rule::in(['umum', 'awardee', 'alumni_awardee'])],
             'academic_status' => ['required', Rule::in(self::ACADEMIC_STATUSES)],
-            'award_start_date' => ['nullable', 'date'],
             'dosen_pa_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where(fn ($query) => $query
                 ->where('role', 'dosen_pa')
                 ->where(function ($advisorQuery) use ($student) {
@@ -163,9 +161,6 @@ class UserController extends Controller
         if ($data['academic_status'] === 'lulus' && $category === 'awardee') {
             $category = 'alumni_awardee';
         }
-        $hasAwardStartDate = array_key_exists('award_start_date', $data);
-        $awardStartDate = $data['award_start_date'] ?? null;
-        unset($data['award_start_date']);
 
         $data['is_awardee'] = $category === 'awardee';
         $data['is_alumni_awardee'] = $category === 'alumni_awardee';
@@ -174,32 +169,7 @@ class UserController extends Controller
             : ($data['dosen_pa_id'] ?? null);
         $data['is_active'] = $request->boolean('is_active');
 
-        $awardeeApplication = null;
-
-        if ($hasAwardStartDate) {
-            $awardeeApplication = $student->latestConfirmedScholarshipApplication()
-                ->with('scholarship')
-                ->first();
-
-            if (! $awardeeApplication) {
-                throw ValidationException::withMessages([
-                    'award_start_date' => 'Tidak ditemukan pengajuan beasiswa terkonfirmasi untuk mahasiswa ini.',
-                ]);
-            }
-        }
-
-        DB::transaction(function () use ($student, $data, $hasAwardStartDate, $awardStartDate, $awardeeApplication): void {
-            $student->update($data);
-
-            if ($hasAwardStartDate && $awardeeApplication) {
-                $awardeeApplication->update([
-                    'award_start_date' => $awardStartDate,
-                    'award_duration_months' => $awardStartDate
-                        ? ($awardeeApplication->award_duration_months ?? $awardeeApplication->scholarship->duration_months)
-                        : $awardeeApplication->award_duration_months,
-                ]);
-            }
-        });
+        $student->update($data);
 
         return redirect()
             ->route('users.index', ['student_category' => $category])

@@ -82,3 +82,75 @@ it('searches both admin verification queues by a partial student name', function
         ->assertOk()
         ->assertSee('Siti Nurhaliza');
 });
+
+it('filters admin verification applications from the summary cards', function () {
+    $admin = User::factory()->create([
+        'role' => 'admin',
+        'is_active' => true,
+    ]);
+    $scholarship = Scholarship::create([
+        'name' => 'Beasiswa Sains',
+        'provider' => 'FMIPA',
+        'registration_url' => 'https://example.test/registration',
+        'min_gpa' => 3.00,
+        'quota' => 10,
+        'open_date' => today()->subDay(),
+        'close_date' => today()->addMonth(),
+        'duration_months' => 12,
+        'status' => 'open',
+    ]);
+
+    $applications = collect([
+        ['name' => 'Mahasiswa Menunggu Rekomendasi', 'status' => 'verified_by_dosen'],
+        ['name' => 'Mahasiswa Menunggu LoA', 'status' => 'loa_submitted'],
+        ['name' => 'Mahasiswa Disetujui Admin', 'status' => 'approved_by_admin'],
+        ['name' => 'Mahasiswa Awardee', 'status' => 'awardee_confirmed'],
+        ['name' => 'Mahasiswa Ditolak Admin', 'status' => 'rejected_by_admin'],
+    ])->map(function (array $data) use ($scholarship) {
+        $student = User::factory()->create([
+            'name' => $data['name'],
+            'role' => 'mahasiswa',
+        ]);
+
+        return ScholarshipApplication::create([
+            'user_id' => $student->id,
+            'scholarship_id' => $scholarship->id,
+            'gpa_score' => 3.50,
+            'document_file' => 'applications/' . $student->id . '.pdf',
+            'status' => $data['status'],
+        ]);
+    });
+    $approvedApplication = $applications->firstWhere('status', 'approved_by_admin');
+    $rejectedApplication = $applications->firstWhere('status', 'rejected_by_admin');
+
+    $this->actingAs($admin)
+        ->get(route('verifikasi.akhir', ['status' => 'pending']))
+        ->assertOk()
+        ->assertSee('Mahasiswa Menunggu Rekomendasi')
+        ->assertSee('Mahasiswa Menunggu LoA')
+        ->assertDontSee('Mahasiswa Disetujui Admin')
+        ->assertDontSee('Mahasiswa Ditolak Admin');
+
+    $this->actingAs($admin)
+        ->get(route('verifikasi.akhir', ['status' => 'approved']))
+        ->assertOk()
+        ->assertSee('Riwayat Pengajuan Disetujui')
+        ->assertSee('Mahasiswa Disetujui Admin')
+        ->assertSee('Mahasiswa Awardee')
+        ->assertSee("document.getElementById('history-detail-modal-{$approvedApplication->id}').showModal()", false)
+        ->assertDontSee('Mahasiswa Menunggu Rekomendasi')
+        ->assertDontSee('Mahasiswa Ditolak Admin');
+
+    $this->actingAs($admin)
+        ->get(route('verifikasi.akhir', ['status' => 'rejected']))
+        ->assertOk()
+        ->assertSee('Riwayat Pengajuan Ditolak')
+        ->assertSee('Mahasiswa Ditolak Admin')
+        ->assertDontSee('Mahasiswa Menunggu LoA')
+        ->assertDontSee('Mahasiswa Disetujui Admin')
+        ->assertSee("document.getElementById('history-detail-modal-{$rejectedApplication->id}').showModal()", false)
+        ->assertSee('Dokumen Pengajuan')
+        ->assertSee('Catatan Admin')
+        ->assertSee(route('verifikasi.akhir', ['status' => 'pending']), false)
+        ->assertSee(route('verifikasi.akhir', ['status' => 'all']), false);
+});

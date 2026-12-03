@@ -220,7 +220,6 @@
                                 <span class="font-semibold text-slate-800">{{ $dynamicRemaining }}</span>
                                 <span class="text-slate-400">/ {{ $item->quota }}</span>
                             @endif
-                            <p class="text-[11px] text-slate-400 mt-0.5">{{ $item->applications_count ?? 0 }} pendaftar</p>
                         </td>
 
                         <td class="px-5 py-4 text-[11px] text-slate-500">
