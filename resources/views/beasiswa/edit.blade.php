@@ -3,7 +3,7 @@
 @section('title', 'Edit Beasiswa')
 
 @section('content')
-<div class="mx-auto max-w-4xl space-y-6">
+<div class="max-w-4xl space-y-6">
 
     <div class="border-b border-slate-200 pb-4">
         <a href="{{ route('beasiswa.index') }}" class="mb-3 inline-flex items-center gap-2 text-xs font-semibold text-slate-500 transition-colors hover:text-blue-600">

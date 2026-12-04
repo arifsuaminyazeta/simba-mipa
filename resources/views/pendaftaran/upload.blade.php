@@ -3,7 +3,7 @@
 @section('title', 'Unggah LoA/SK')
 
 @section('content')
-<div class="max-w-3xl mx-auto space-y-6">
+<div class="max-w-3xl space-y-6">
     <a href="{{ route('mahasiswa.pendaftaran.show', $application) }}" class="text-sm text-blue-600 font-medium">← Kembali ke Detail Pengajuan</a>
 
     <div class="bg-white border border-slate-200 rounded-2xl p-6">

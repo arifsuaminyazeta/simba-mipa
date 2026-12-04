@@ -16,7 +16,7 @@
         : ($authUser?->role === 'mahasiswa' ? route('mahasiswa.beasiswa.katalog') : route('beasiswa.katalog'));
 @endphp
 
-<div class="max-w-5xl mx-auto px-6 py-8 space-y-6">
+<div class="{{ auth()->check() ? 'space-y-6' : 'max-w-5xl mx-auto px-6 py-8 space-y-6' }}">
     <div>
         <a href="{{ $backRoute }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
