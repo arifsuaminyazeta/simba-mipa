@@ -3,7 +3,8 @@
 @section('title', 'Detail Verifikasi')
 
 @section('content')
-<div class="max-w-5xl mx-auto space-y-6">
+
+<div class="space-y-6">
 
     <a href="{{ auth()->user()->role == 'admin' ? route('verifikasi.akhir') : route('verifikasi.awal') }}"
        class="text-sm text-blue-600 font-medium">
@@ -82,26 +83,57 @@
         <div class="space-y-4">
 
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50 rounded-xl">
-
                 <div>
-                    <p class="font-semibold text-slate-700 text-sm">Berkas Pendaftaran</p>
-                    <p class="text-xs text-slate-400 mt-1">Dokumen persyaratan mahasiswa</p>
+                    <p class="font-semibold text-slate-700 text-sm">Berkas Pendaftaran (Transkrip / KHS)</p>
+                    <p class="text-xs text-slate-400 mt-1">Dokumen persyaratan akademik mahasiswa</p>
                 </div>
 
                 @if($application->document_file)
                     <a href="{{ asset('storage/'.$application->document_file) }}"
-                       target="_blank"
-                       class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center">
+                       target="_blank" rel="noopener noreferrer"
+                       class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
                         Lihat Dokumen
                     </a>
                 @else
                     <span class="text-xs text-red-500">Dokumen belum tersedia</span>
                 @endif
-
             </div>
 
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50 rounded-xl">
+                <div>
+                    <p class="font-semibold text-slate-700 text-sm">Surat Pernyataan</p>
+                    <p class="text-xs text-slate-400 mt-1">Surat pernyataan tidak sedang menerima beasiswa lain</p>
+                </div>
 
+                @if($application->statement_file)
+                    <a href="{{ asset('storage/'.$application->statement_file) }}"
+                       target="_blank" rel="noopener noreferrer"
+                       class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
+                        Lihat Dokumen
+                    </a>
+                @else
+                    <span class="text-xs text-slate-400">Belum tersedia</span>
+                @endif
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50 rounded-xl">
+                <div>
+                    <p class="font-semibold text-slate-700 text-sm">Surat Rekomendasi Admin</p>
+                    <p class="text-xs text-slate-400 mt-1">Diterbitkan oleh Subbag Kemahasiswaan setelah disetujui</p>
+                </div>
+
+                @if($application->recommendation_letter_file)
+                    <a href="{{ asset('storage/'.$application->recommendation_letter_file) }}"
+                       target="_blank" rel="noopener noreferrer"
+                       class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
+                        Lihat Dokumen
+                    </a>
+                @else
+                    <span class="text-xs text-slate-400">Belum tersedia</span>
+                @endif
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50 rounded-xl">
                 <div>
                     <p class="font-semibold text-slate-700 text-sm">Bukti Kelolosan Resmi</p>
                     <p class="text-xs text-slate-400 mt-1">Surat atau bukti penerimaan dari penyelenggara</p>
@@ -109,32 +141,14 @@
 
                 @if($application->acceptance_proof_file)
                     <a href="{{ asset('storage/'.$application->acceptance_proof_file) }}"
-                       target="_blank"
-                       class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center">
+                       target="_blank" rel="noopener noreferrer"
+                       class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
                         Lihat Bukti
                     </a>
                 @else
                     <span class="text-xs text-red-500">Belum diunggah</span>
                 @endif
-
             </div>
-
-            @foreach([
-                'Surat Pernyataan' => $application->statement_file,
-                'Esai Motivasi' => $application->motivation_file,
-                'Surat Rekomendasi Admin' => $application->recommendation_letter_file,
-            ] as $label => $file)
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50 rounded-xl">
-                    <div>
-                        <p class="font-semibold text-slate-700 text-sm">{{ $label }}</p>
-                    </div>
-                    @if($file)
-                        <a href="{{ asset('storage/'.$file) }}" target="_blank" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center">Lihat Dokumen</a>
-                    @else
-                        <span class="text-xs text-slate-400">Belum tersedia</span>
-                    @endif
-                </div>
-            @endforeach
 
         </div>
 
