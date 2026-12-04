@@ -3,7 +3,7 @@
 @section('title', 'Detail Verifikasi')
 
 @section('content')
-<div class="max-w-5xl mx-auto space-y-6">
+<div class="space-y-6">
 
     <a href="{{ auth()->user()->role == 'admin' ? route('verifikasi.akhir') : route('verifikasi.awal') }}"
        class="text-sm text-blue-600 font-medium">

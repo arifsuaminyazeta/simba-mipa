@@ -3,7 +3,7 @@
 @section('title', 'Detail Pengajuan Beasiswa')
 
 @section('content')
-<div class="max-w-5xl mx-auto space-y-6">
+<div class="space-y-6">
     <a href="{{ route('mahasiswa.pendaftaran.index') }}" class="text-sm text-blue-600 font-medium">← Kembali ke Pendaftaran</a>
 
     @if(session('success'))
