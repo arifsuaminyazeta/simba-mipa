@@ -206,7 +206,7 @@
                             @elseif(! auth()->check())
                                 <a href="{{ route('login') }}"
                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors shadow-xs">
-                                    <span>Masuk untuk Daftar</span>
+                                    <span>Ajukan Surat Rekomendasi</span>
                                 </a>
                             @endif
                         </div>
