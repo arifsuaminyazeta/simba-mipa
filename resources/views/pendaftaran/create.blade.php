@@ -3,7 +3,7 @@
 @section('title', 'Formulir Pendaftaran Beasiswa')
 
 @section('content')
-<div class="space-y-8 max-w-5xl mx-auto">
+<div class="space-y-8">
     <!-- Header Halaman -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
         <div>
