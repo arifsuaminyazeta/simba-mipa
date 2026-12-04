@@ -3,7 +3,19 @@
 @section('title', 'Detail Pengajuan Beasiswa')
 
 @section('content')
-<div class="space-y-6">
+@php
+    $statusBadge = match ($application->status) {
+        'awardee_confirmed', 'accepted' => ['label' => 'Resmi Awardee', 'class' => 'bg-emerald-50 text-emerald-700 border-emerald-200'],
+        'loa_submitted' => ['label' => 'LoA / SK Diunggah (Menunggu Verifikasi)', 'class' => 'bg-indigo-50 text-indigo-700 border-indigo-200'],
+        'approved_by_admin', 'approved' => ['label' => 'Disetujui Admin (Surat Rekomendasi Terbit)', 'class' => 'bg-emerald-50 text-emerald-700 border-emerald-200'],
+        'verified_by_dosen' => ['label' => 'Diverifikasi Dosen PA (Menunggu Admin)', 'class' => 'bg-blue-50 text-blue-700 border-blue-200'],
+        'rejected_by_dosen' => ['label' => 'Ditolak Dosen PA', 'class' => 'bg-rose-50 text-rose-700 border-rose-200'],
+        'rejected_by_admin', 'rejected' => ['label' => 'Ditolak Admin Fakultas', 'class' => 'bg-rose-50 text-rose-700 border-rose-200'],
+        default => ['label' => 'Menunggu Verifikasi Dosen PA', 'class' => 'bg-amber-50 text-amber-700 border-amber-200'],
+    };
+@endphp
+
+<div class="max-w-5xl mx-auto space-y-6">
     <a href="{{ route('mahasiswa.pendaftaran.index') }}" class="text-sm text-blue-600 font-medium">← Kembali ke Pendaftaran</a>
 
     @if(session('success'))
@@ -16,7 +28,9 @@
                 <h1 class="text-2xl font-bold text-slate-800">{{ $application->scholarship->name }}</h1>
                 <p class="text-sm text-slate-500 mt-1">Diajukan {{ $application->created_at->format('d M Y') }}</p>
             </div>
-            <p class="text-sm font-semibold text-blue-700">{{ ucwords(str_replace('_', ' ', $application->status)) }}</p>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border {{ $statusBadge['class'] }}">
+                {{ $statusBadge['label'] }}
+            </span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-6">
             <div>
@@ -36,7 +50,6 @@
             @foreach([
                 'Berkas pendaftaran' => $application->document_file,
                 'Surat pernyataan' => $application->statement_file,
-                'Esai motivasi' => $application->motivation_file,
                 'Surat rekomendasi' => $application->recommendation_letter_file,
                 'Bukti kelolosan LoA/SK' => $application->acceptance_proof_file,
             ] as $label => $file)
@@ -44,9 +57,9 @@
                     <span class="text-sm font-medium text-slate-700">{{ $label }}</span>
                     @if($file)
                         @if($label === 'Surat rekomendasi')
-                            <a href="{{ route('mahasiswa.pendaftaran.recommendation', $application) }}" class="text-xs font-semibold text-blue-600">Unduh PDF</a>
+                            <a href="{{ route('mahasiswa.pendaftaran.recommendation', $application) }}" class="text-xs font-semibold text-blue-600 hover:underline">Unduh PDF</a>
                         @else
-                            <a href="{{ asset('storage/'.$file) }}" target="_blank" class="text-xs font-semibold text-blue-600">Lihat PDF</a>
+                            <a href="{{ asset('storage/'.$file) }}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-blue-600 hover:underline">Lihat PDF</a>
                         @endif
                     @else
                         @if($label === 'Surat rekomendasi')

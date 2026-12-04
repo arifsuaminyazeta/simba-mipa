@@ -366,20 +366,39 @@
             @forelse($applications as $application)
                 @php
                     $status = $application->status;
-                    $isRejected = $status === 'rejected';
-                    $step2Done = in_array($status, ['verified_by_dosen', 'approved', 'loa_submitted', 'awardee_confirmed', 'accepted'], true);
-                    $step3Done = in_array($status, ['approved', 'loa_submitted', 'awardee_confirmed', 'accepted'], true);
+                    $isRejectedByDosen = $status === 'rejected_by_dosen';
+                    $isRejectedByAdmin = $status === 'rejected_by_admin';
+                    $isRejected = in_array($status, ['rejected', 'rejected_by_dosen', 'rejected_by_admin'], true);
+
+                    $step2Done = in_array($status, [
+                        'verified_by_dosen',
+                        'approved_by_admin',
+                        'rejected_by_admin',
+                        'approved',
+                        'loa_submitted',
+                        'awardee_confirmed',
+                        'accepted',
+                    ], true);
+
+                    $step3Done = in_array($status, [
+                        'approved_by_admin',
+                        'approved',
+                        'loa_submitted',
+                        'awardee_confirmed',
+                        'accepted',
+                    ], true);
 
                     $statusPill = match ($status) {
                         'awardee_confirmed', 'accepted' => ['label' => '✓ Resmi Awardee', 'class' => 'bg-emerald-100 text-emerald-800'],
                         'loa_submitted' => ['label' => 'LoA / SK Diunggah (Menunggu Verifikasi)', 'class' => 'bg-indigo-100 text-indigo-800'],
-                        'approved' => ['label' => '✓ Surat Rekomendasi Disetujui', 'class' => 'bg-emerald-100 text-emerald-800'],
+                        'approved_by_admin', 'approved' => ['label' => '✓ Surat Rekomendasi Disetujui', 'class' => 'bg-emerald-100 text-emerald-800'],
                         'verified_by_dosen' => ['label' => 'Menunggu Verifikasi Admin Fakultas', 'class' => 'bg-blue-100 text-blue-800'],
-                        'rejected' => ['label' => '✕ Ditolak / Perlu Revisi', 'class' => 'bg-rose-100 text-rose-800'],
+                        'rejected_by_dosen' => ['label' => '✕ Ditolak Dosen PA', 'class' => 'bg-rose-100 text-rose-800'],
+                        'rejected_by_admin', 'rejected' => ['label' => '✕ Ditolak Admin Fakultas', 'class' => 'bg-rose-100 text-rose-800'],
                         default => ['label' => 'Menunggu Verifikasi Dosen PA', 'class' => 'bg-amber-100 text-amber-800'],
                     };
 
-                    $appNotes = $application->admin_notes ?? $application->dosen_notes ?? $application->notes ?? null;
+                    $appNotes = $application->admin_notes ?: ($application->dosen_notes ?: ($application->notes ?? null));
                 @endphp
 
                 <div class="border border-slate-200/80 rounded-2xl p-5 bg-slate-50/50">
@@ -409,25 +428,33 @@
                         </div>
 
                         <div class="flex items-start gap-3">
-                            <div class="w-7 h-7 rounded-full {{ $step2Done ? 'bg-emerald-600 text-white' : ($isRejected ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white') }} flex items-center justify-center text-xs font-bold shrink-0">
-                                {{ $step2Done ? '✓' : ($isRejected ? '!' : '2') }}
+                            <div class="w-7 h-7 rounded-full {{ $step2Done ? 'bg-emerald-600 text-white' : ($isRejectedByDosen ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white') }} flex items-center justify-center text-xs font-bold shrink-0">
+                                {{ $step2Done ? '✓' : ($isRejectedByDosen ? '!' : '2') }}
                             </div>
                             <div>
                                 <p class="text-xs font-bold text-slate-800">2. Verifikasi Dosen PA</p>
                                 <p class="text-[11px] text-slate-400">
-                                    {{ $step2Done ? 'Disetujui oleh Dosen PA' : ($isRejected ? 'Pengajuan ditolak / perlu catatan' : 'Menunggu pemeriksaan Dosen PA') }}
+                                    {{ $step2Done ? 'Disetujui oleh Dosen PA' : ($isRejectedByDosen ? 'Ditolak oleh Dosen PA' : 'Menunggu pemeriksaan Dosen PA') }}
                                 </p>
                             </div>
                         </div>
 
                         <div class="flex items-start gap-3">
-                            <div class="w-7 h-7 rounded-full {{ $step3Done ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600' }} flex items-center justify-center text-xs font-bold shrink-0">
-                                {{ $step3Done ? '✓' : '3' }}
+                            <div class="w-7 h-7 rounded-full {{ $step3Done ? 'bg-emerald-600 text-white' : ($isRejectedByAdmin ? 'bg-rose-600 text-white' : ($status === 'verified_by_dosen' ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-600')) }} flex items-center justify-center text-xs font-bold shrink-0">
+                                {{ $step3Done ? '✓' : ($isRejectedByAdmin ? '!' : '3') }}
                             </div>
                             <div>
                                 <p class="text-xs font-bold text-slate-800">3. Verifikasi Subbag MIPA</p>
                                 <p class="text-[11px] text-slate-400">
-                                    {{ $step3Done ? 'Surat rekomendasi resmi diterbitkan' : 'Penerbitan rekomendasi tingkat fakultas' }}
+                                    @if($step3Done)
+                                        Surat rekomendasi resmi diterbitkan
+                                    @elseif($isRejectedByAdmin)
+                                        Pengajuan ditolak oleh Admin Fakultas
+                                    @elseif($status === 'verified_by_dosen')
+                                        Menunggu persetujuan & penerbitan rekomendasi Admin
+                                    @else
+                                        Penerbitan rekomendasi tingkat fakultas
+                                    @endif
                                 </p>
                             </div>
                         </div>
@@ -465,7 +492,7 @@
                                 </a>
                             @endif
 
-                            @if($status === 'approved' && in_array($studentMode, ['mahasiswa_umum', 'alumni_awardee_active'], true))
+                            @if(in_array($status, ['approved_by_admin', 'approved'], true) && in_array($studentMode, ['mahasiswa_umum', 'alumni_awardee_active'], true))
                                 <a href="{{ route('mahasiswa.pendaftaran.upload', $application) }}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">
                                     Unggah Bukti LoA / SK
                                 </a>
