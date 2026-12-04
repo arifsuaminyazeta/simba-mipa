@@ -88,11 +88,18 @@
                 </div>
 
                 @if($application->document_file)
-                    <a href="{{ asset('storage/'.$application->document_file) }}"
-                       target="_blank" rel="noopener noreferrer"
-                       class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
-                        Lihat Dokumen
-                    </a>
+                    <div class="flex items-center gap-2">
+                        <button type="button"
+                                onclick="openPdfModal('Berkas Pendaftaran (Transkrip / KHS)', '{{ asset('storage/'.$application->document_file) }}')"
+                                class="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-100 transition">
+                            Pratinjau Modal
+                        </button>
+                        <a href="{{ asset('storage/'.$application->document_file) }}"
+                           target="_blank" rel="noopener noreferrer"
+                           class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
+                            Lihat Dokumen
+                        </a>
+                    </div>
                 @else
                     <span class="text-xs text-red-500">Dokumen belum tersedia</span>
                 @endif
@@ -105,11 +112,18 @@
                 </div>
 
                 @if($application->statement_file)
-                    <a href="{{ asset('storage/'.$application->statement_file) }}"
-                       target="_blank" rel="noopener noreferrer"
-                       class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
-                        Lihat Dokumen
-                    </a>
+                    <div class="flex items-center gap-2">
+                        <button type="button"
+                                onclick="openPdfModal('Surat Pernyataan', '{{ asset('storage/'.$application->statement_file) }}')"
+                                class="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-100 transition">
+                            Pratinjau Modal
+                        </button>
+                        <a href="{{ asset('storage/'.$application->statement_file) }}"
+                           target="_blank" rel="noopener noreferrer"
+                           class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
+                            Lihat Dokumen
+                        </a>
+                    </div>
                 @else
                     <span class="text-xs text-slate-400">Belum tersedia</span>
                 @endif
@@ -122,11 +136,18 @@
                 </div>
 
                 @if($application->recommendation_letter_file)
-                    <a href="{{ asset('storage/'.$application->recommendation_letter_file) }}"
-                       target="_blank" rel="noopener noreferrer"
-                       class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
-                        Lihat Dokumen
-                    </a>
+                    <div class="flex items-center gap-2">
+                        <button type="button"
+                                onclick="openPdfModal('Surat Rekomendasi Admin', '{{ asset('storage/'.$application->recommendation_letter_file) }}')"
+                                class="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-100 transition">
+                            Pratinjau Modal
+                        </button>
+                        <a href="{{ asset('storage/'.$application->recommendation_letter_file) }}"
+                           target="_blank" rel="noopener noreferrer"
+                           class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
+                            Lihat Dokumen
+                        </a>
+                    </div>
                 @else
                     <span class="text-xs text-slate-400">Belum tersedia</span>
                 @endif
@@ -139,11 +160,18 @@
                 </div>
 
                 @if($application->acceptance_proof_file)
-                    <a href="{{ asset('storage/'.$application->acceptance_proof_file) }}"
-                       target="_blank" rel="noopener noreferrer"
-                       class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
-                        Lihat Bukti
-                    </a>
+                    <div class="flex items-center gap-2">
+                        <button type="button"
+                                onclick="openPdfModal('Bukti Kelolosan Resmi', '{{ asset('storage/'.$application->acceptance_proof_file) }}')"
+                                class="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-100 transition">
+                            Pratinjau Modal
+                        </button>
+                        <a href="{{ asset('storage/'.$application->acceptance_proof_file) }}"
+                           target="_blank" rel="noopener noreferrer"
+                           class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
+                            Lihat Bukti
+                        </a>
+                    </div>
                 @else
                     <span class="text-xs text-red-500">Belum diunggah</span>
                 @endif
@@ -211,22 +239,6 @@
 
     </div>
 
-    @endif
-
-    @if(auth()->user()->role === 'admin' && in_array($application->status, ['approved_by_admin', 'loa_submitted', 'awardee_confirmed'], true))
-    <div class="bg-white border border-slate-200 rounded-2xl p-6">
-        <h2 class="font-bold text-slate-800 mb-2">Ganti Surat Rekomendasi (PDF)</h2>
-        <p class="text-sm text-slate-500 mb-4">Unggah ulang surat rekomendasi bertanda tangan jika berkas sebelumnya perlu diperbaiki.</p>
-        <form action="{{ route('verifikasi.recommendation.replace', $application) }}" method="POST" enctype="multipart/form-data" class="flex flex-col sm:flex-row sm:items-center gap-3">
-            @csrf
-            @method('PATCH')
-            <input type="file" name="recommendation_letter_file" accept=".pdf,application/pdf" required class="block flex-1 text-sm text-slate-600">
-            <button type="submit" class="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-semibold hover:bg-blue-700 shrink-0">Unggah Ulang PDF</button>
-        </form>
-        @error('recommendation_letter_file')
-            <p class="mt-2 text-sm text-red-500">{{ $message }}</p>
-        @enderror
-    </div>
     @endif
 
     @if(auth()->user()->role == 'admin' && in_array($application->status, ['verified_by_dosen', 'loa_submitted'], true))
@@ -313,4 +325,48 @@
     @endif
 
 </div>
+
+<!-- Modal Pratinjau PDF -->
+<div id="pdfPreviewModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+            <h3 id="pdfModalTitle" class="text-sm font-bold text-slate-800">Pratinjau Dokumen</h3>
+            <div class="flex items-center gap-3">
+                <a id="pdfModalNewTab" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-blue-600 hover:underline">
+                    Buka di Tab Baru ↗
+                </a>
+                <button type="button" onclick="closePdfModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    ✕
+                </button>
+            </div>
+        </div>
+        <div class="flex-1 bg-slate-100">
+            <iframe id="pdfModalFrame" src="" class="w-full h-[75vh] border-0"></iframe>
+        </div>
+    </div>
+</div>
+
+<script>
+function openPdfModal(title, url) {
+    const modal = document.getElementById('pdfPreviewModal');
+    document.getElementById('pdfModalTitle').textContent = title;
+    document.getElementById('pdfModalFrame').src = url;
+    document.getElementById('pdfModalNewTab').href = url;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closePdfModal() {
+    const modal = document.getElementById('pdfPreviewModal');
+    document.getElementById('pdfModalFrame').src = '';
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+document.getElementById('pdfPreviewModal')?.addEventListener('click', function (e) {
+    if (e.target === this) {
+        closePdfModal();
+    }
+});
+</script>
 @endsection

@@ -124,9 +124,28 @@
                                             <div class="rounded-xl bg-slate-50 p-4"><p class="text-[11px] text-slate-400">Mahasiswa</p><p class="mt-1 text-xs font-bold text-slate-800">{{ $item->user->nim_nip }} · {{ $item->user->major }}</p></div>
                                             <div class="rounded-xl bg-slate-50 p-4"><p class="text-[11px] text-slate-400">IPK</p><p class="mt-1 text-sm font-bold text-blue-600">{{ number_format((float) $item->gpa_score, 2) }}</p></div>
                                         </div>
-                                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                            @if($item->document_file)<a href="{{ asset('storage/'.$item->document_file) }}" target="_blank" class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-center text-xs font-semibold text-blue-700">Lihat Berkas Pendaftaran</a>@endif
-                                            @if($item->acceptance_proof_file)<a href="{{ asset('storage/'.$item->acceptance_proof_file) }}" target="_blank" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-xs font-semibold text-emerald-700">Lihat LoA/SK</a>@endif
+                                        <div class="space-y-2.5">
+                                            <p class="text-xs font-bold text-slate-800">Dokumen Pengajuan</p>
+                                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                @foreach([
+                                                    ['label' => 'KHS / Berkas Pendaftaran', 'file' => $item->document_file],
+                                                    ['label' => 'Surat Pernyataan Tidak Menerima Beasiswa Lain', 'file' => $item->statement_file],
+                                                    ['label' => 'Surat Rekomendasi', 'file' => $item->recommendation_letter_file],
+                                                    ['label' => 'Bukti Kelolosan LoA/SK', 'file' => $item->acceptance_proof_file],
+                                                ] as $doc)
+                                                    <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+                                                        <span class="text-xs font-semibold text-slate-800">{{ $doc['label'] }}</span>
+                                                        @if($doc['file'])
+                                                            <a href="{{ asset('storage/'.$doc['file']) }}" target="_blank" rel="noopener noreferrer"
+                                                               class="shrink-0 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-100 transition">
+                                                                Lihat PDF
+                                                            </a>
+                                                        @else
+                                                            <span class="shrink-0 text-xs font-medium text-slate-400">Belum tersedia</span>
+                                                        @endif
+                                                    </div>
+                                                @endforeach
+                                            </div>
                                         </div>
                                         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                             <div class="rounded-xl border border-slate-200 p-4"><p class="text-xs font-bold text-slate-800">Catatan Dosen PA</p><p class="mt-2 whitespace-pre-line text-xs text-slate-600">{{ $item->dosen_notes ?: 'Belum ada catatan.' }}</p></div>
@@ -254,26 +273,26 @@
 
                                             <div class="space-y-3">
                                                 <p class="text-xs font-bold text-slate-800">Dokumen Pengajuan</p>
-                                          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                                @foreach([
-                                                    ['label' => 'Berkas Pendaftaran', 'file' => $item->document_file],
-                                                    ['label' => 'Surat Pernyataan', 'file' => $item->statement_file],
-                                                    ['label' => 'Surat Rekomendasi', 'file' => $item->recommendation_letter_file],
-                                                    ['label' => 'Bukti Kelolosan LoA/SK', 'file' => $item->acceptance_proof_file],
-                                                ] as $doc)
-                                                    <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5">
-                                                        <span class="text-xs font-semibold text-slate-800">{{ $doc['label'] }}</span>
-                                                        @if($doc['file'])
-                                                            <a href="{{ asset('storage/'.$doc['file']) }}" target="_blank" rel="noopener noreferrer"
-                                                            class="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-100 transition">
-                                                                Lihat PDF
-                                                            </a>
-                                                        @else
-                                                            <span class="text-xs font-medium text-slate-400">Belum tersedia</span>
-                                                        @endif
-                                                    </div>
-                                                @endforeach
-                                            </div>
+                                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                    @foreach([
+                                                        ['label' => 'KHS / Berkas Pendaftaran', 'file' => $item->document_file],
+                                                        ['label' => 'Surat Pernyataan Tidak Menerima Beasiswa Lain', 'file' => $item->statement_file],
+                                                        ['label' => 'Surat Rekomendasi', 'file' => $item->recommendation_letter_file],
+                                                        ['label' => 'Bukti Kelolosan LoA/SK', 'file' => $item->acceptance_proof_file],
+                                                    ] as $doc)
+                                                        <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5">
+                                                            <span class="text-xs font-semibold text-slate-800">{{ $doc['label'] }}</span>
+                                                            @if($doc['file'])
+                                                                <a href="{{ asset('storage/'.$doc['file']) }}" target="_blank" rel="noopener noreferrer"
+                                                                   class="shrink-0 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-100 transition">
+                                                                    Lihat PDF
+                                                                </a>
+                                                            @else
+                                                                <span class="shrink-0 text-xs font-medium text-slate-400">Belum tersedia</span>
+                                                            @endif
+                                                        </div>
+                                                    @endforeach
+                                                </div>
                                             </div>
 
                                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
