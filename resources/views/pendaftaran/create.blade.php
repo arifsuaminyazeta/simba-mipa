@@ -26,6 +26,9 @@
     @php
         $isEditing = isset($application);
         $selectedScholarship = $scholarships->firstWhere('id', old('scholarship_id', $application->scholarship_id ?? null)) ?? $scholarships->first();
+        $hasNoDosenPa = ! $isEditing && ! auth()->user()?->dosen_pa_id;
+        $hasActiveScholarship = ! $isEditing && auth()->user()?->hasActiveScholarship();
+        $isBlocked = $hasNoDosenPa || $hasActiveScholarship;
     @endphp
     <form action="{{ $isEditing ? route('pendaftaran.update', $application) : route('pendaftaran.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
         @csrf
@@ -37,7 +40,16 @@
                 {{ $errors->first() }}
             </div>
         @endif
-        @if(! $isEditing && auth()->user()?->hasActiveScholarship())
+        @if($hasNoDosenPa)
+            <div class="flex items-start gap-3 p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs">
+                <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <div>
+                    <p class="font-bold">Pengajuan Beasiswa Belum Dapat Dilakukan</p>
+                    <p class="mt-0.5">Dosen Pembimbing Akademik (PA) Anda belum ditetapkan oleh Admin. Hubungi Subbag Kemahasiswaan untuk pemetaan Dosen PA sebelum mengajukan berkas.</p>
+                </div>
+            </div>
+        @endif
+        @if($hasActiveScholarship)
             @php
                 $activeAwardee = auth()->user()->activeAwardeeApplication();
                 $awardEndDate = $activeAwardee?->expectedEndDate();
@@ -46,6 +58,7 @@
                 Anda masih menerima beasiswa aktif{{ $awardEndDate ? ' hingga '.$awardEndDate->format('d M Y') : '' }} dan tidak dapat mengajukan beasiswa baru sampai masa beasiswa berakhir.
             </div>
         @endif
+
         <!-- 1. Bagian Identitas Akademik Terverifikasi (Readonly) -->
         <div class="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs">
             <div class="flex items-center gap-2.5 pb-4 border-b border-slate-100 mb-5">
@@ -93,7 +106,7 @@
                 </div>
                 <div>
                     <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Dosen Pembimbing Akademik (PA)</label>
-                    <input type="text" value="{{ auth()->user()->academicAdvisor?->name ?? 'Belum ditentukan' }}" readonly class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-blue-700 font-semibold cursor-not-allowed">
+                    <input type="text" value="{{ auth()->user()->academicAdvisor?->name ?? 'Belum ditentukan' }}" readonly class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 {{ auth()->user()->academicAdvisor ? 'text-blue-700' : 'text-rose-600' }} font-semibold cursor-not-allowed">
                 </div>
             </div>
         </div>
@@ -153,64 +166,114 @@
                 </div>
             </div>
 
-            <div class="space-y-5">
+            <div class="space-y-4">
                 <!-- File 1: Transkrip / KHS -->
-                <div class="border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div class="space-y-0.5">
-                        <p class="text-xs font-bold text-slate-800">1. Transkrip Nilai / KHS Kumulatif Terakhir <span class="text-rose-500">*</span></p>
-                        <p class="text-[11px] text-slate-400">KHS resmi berbarcode atau bertandatangan Dosen PA.</p>
+                @php
+                    $hasExistingDoc = $isEditing && !empty($application->document_file);
+                @endphp
+                <div class="border border-slate-200 rounded-xl p-4 space-y-3" data-file-box="document_file">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="space-y-0.5">
+                            <p class="text-xs font-bold text-slate-800">1. Transkrip Nilai / KHS Kumulatif Terakhir <span class="text-rose-500">*</span></p>
+                            <p class="text-[11px] text-slate-400">KHS resmi berbarcode atau bertandatangan Dosen PA.</p>
+                        </div>
+                        <div class="shrink-0">
+                            <label class="cursor-pointer px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center gap-2 transition-all">
+                                <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                                <span data-btn-label>{{ $hasExistingDoc ? 'Ganti Berkas PDF' : 'Pilih Berkas PDF' }}</span>
+                                <input type="file" name="document_file" accept=".pdf,application/pdf" {{ $isEditing ? '' : 'required' }} class="hidden js-pdf-input">
+                            </label>
+                        </div>
                     </div>
-                    <div class="shrink-0 flex items-center gap-2">
-                        <label class="cursor-pointer px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-2 transition-all">
-                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                            <span>Pilih Berkas PDF</span>
-                            @if($isEditing && $application->document_file)
-                                <span class="text-[10px]">{{ basename($application->document_file) }}</span>
-                            @endif
-                            <input type="file" name="document_file" accept=".pdf" {{ $isEditing ? '' : 'required' }} class="hidden">
-                        </label>
+
+                    <!-- Box Konfirmasi & Pratinjau Berkas 1 -->
+                    <div data-preview-panel class="{{ $hasExistingDoc ? '' : 'hidden' }} flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5 text-xs">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                            <div class="min-w-0">
+                                <p data-file-name class="font-semibold text-slate-800 truncate">
+                                    {{ $hasExistingDoc ? basename($application->document_file) : '' }}
+                                </p>
+                                <p data-file-meta class="text-[11px] text-emerald-700">
+                                    {{ $hasExistingDoc ? 'Berkas tersimpan · Siap diverifikasi' : '' }}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <a data-preview-link href="{{ $hasExistingDoc ? asset('storage/'.$application->document_file) : '#' }}" target="_blank" rel="noopener noreferrer"
+                               class="px-3 py-1.5 rounded-lg bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-100 font-semibold text-[11px] inline-flex items-center gap-1 transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                Lihat PDF
+                            </a>
+                        </div>
                     </div>
+                    <p data-file-error class="hidden text-[11px] font-medium text-rose-600"></p>
+                    @error('document_file')
+                        <p class="text-[11px] font-medium text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <!-- File 2: Surat Pernyataan Bebas Beasiswa -->
-                <div class="border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div class="space-y-0.5">
-                        <div class="flex items-center gap-2">
+                @php
+                    $hasExistingStatement = $isEditing && !empty($application->statement_file);
+                @endphp
+                <div class="border border-slate-200 rounded-xl p-4 space-y-3" data-file-box="statement_file">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="space-y-0.5">
                             <p class="text-xs font-bold text-slate-800">2. Surat Pernyataan Tidak Menerima Beasiswa Lain <span class="text-rose-500">*</span></p>
-                            <a href="#" class="text-[10px] text-blue-600 font-semibold hover:underline flex items-center gap-0.5">
-                                [Unduh Template]
+                            <p class="text-[11px] text-slate-400">Bermaterai Rp 10.000 dan ditandatangani pemohon.</p>
+                        </div>
+                        <div class="shrink-0">
+                            <label class="cursor-pointer px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center gap-2 transition-all">
+                                <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                                <span data-btn-label>{{ $hasExistingStatement ? 'Ganti Berkas PDF' : 'Pilih Berkas PDF' }}</span>
+                                <input type="file" name="statement_file" accept=".pdf,application/pdf" {{ $isEditing ? '' : 'required' }} class="hidden js-pdf-input">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Box Konfirmasi & Pratinjau Berkas 2 -->
+                    <div data-preview-panel class="{{ $hasExistingStatement ? '' : 'hidden' }} flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5 text-xs">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                            <div class="min-w-0">
+                                <p data-file-name class="font-semibold text-slate-800 truncate">
+                                    {{ $hasExistingStatement ? basename($application->statement_file) : '' }}
+                                </p>
+                                <p data-file-meta class="text-[11px] text-emerald-700">
+                                    {{ $hasExistingStatement ? 'Berkas tersimpan · Siap diverifikasi' : '' }}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <a data-preview-link href="{{ $hasExistingStatement ? asset('storage/'.$application->statement_file) : '#' }}" target="_blank" rel="noopener noreferrer"
+                               class="px-3 py-1.5 rounded-lg bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-100 font-semibold text-[11px] inline-flex items-center gap-1 transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                Lihat PDF
                             </a>
                         </div>
-                        <p class="text-[11px] text-slate-400">Bermaterai Rp 10.000 dan ditandatangani pemohon.</p>
                     </div>
-                    <div class="shrink-0 flex items-center gap-2">
-                        <label class="cursor-pointer px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-2 transition-all">
-                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                            <span>Pilih Berkas PDF</span>
-                            @if($isEditing && $application->statement_file)
-                                <span class="text-[10px]">{{ basename($application->statement_file) }}</span>
-                            @endif
-                            <input type="file" name="statement_file" accept=".pdf" {{ $isEditing ? '' : 'required' }} class="hidden">
-                        </label>
-                    </div>
+                    <p data-file-error class="hidden text-[11px] font-medium text-rose-600"></p>
+                    @error('statement_file')
+                        <p class="text-[11px] font-medium text-rose-600">{{ $message }}</p>
+                    @enderror
                 </div>
 
-                <!-- File 3: Esai Motivasi -->
-                <div class="border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div class="space-y-0.5">
-                        <p class="text-xs font-bold text-slate-800">3. Esai Motivasi / Rencana Kontribusi Sosial <span class="text-rose-500">*</span></p>
-                        <p class="text-[11px] text-slate-400">Maksimal 2 halaman A4 font Times New Roman 12.</p>
+                <!-- Ringkasan Status Kelengkapan Berkas Sebelum Kirim -->
+                <div id="files-confirmation-summary" class="rounded-xl border border-slate-200 bg-slate-50/80 p-4 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="font-bold text-slate-700">Konfirmasi Kelengkapan Berkas</p>
+                        <span id="files-ready-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ ($hasExistingDoc && $hasExistingStatement) ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                            {{ ($hasExistingDoc && $hasExistingStatement) ? '2 / 2 Berkas Siap' : 'Menunggu Berkas PDF' }}
+                        </span>
                     </div>
-                    <div class="shrink-0 flex items-center gap-2">
-                        <label class="cursor-pointer px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-2 transition-all">
-                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                            <span>Pilih Berkas PDF</span>
-                            @if($isEditing && $application->motivation_file)
-                                <span class="text-[10px]">{{ basename($application->motivation_file) }}</span>
-                            @endif
-                            <input type="file" name="motivation_file" accept=".pdf" {{ $isEditing ? '' : 'required' }} class="hidden">
-                        </label>
-                    </div>
+                    <p id="files-ready-hint" class="text-[11px] text-slate-500 mt-1">
+                        {{ ($hasExistingDoc && $hasExistingStatement) ? 'Silakan klik "Lihat PDF" pada masing-masing berkas untuk memastikan isi dokumen sudah benar sebelum mengirim.' : 'Pilih kedua berkas PDF di atas untuk memeriksa pratinjau dokumen sebelum dikirim.' }}
+                    </p>
                 </div>
             </div>
         </div>
@@ -218,17 +281,109 @@
         <!-- 4. Pernyataan Kejujuran & Submit -->
         <div class="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <label class="flex items-start gap-3 cursor-pointer">
-                <input type="checkbox" name="declaration" value="1" required class="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                <input type="checkbox" name="declaration" value="1" required {{ $isBlocked ? 'disabled' : '' }} class="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                 <span class="text-xs text-slate-600 leading-snug">
                     Saya menyatakan bahwa seluruh berkas yang diunggah adalah sah dan benar. Jika terbukti ada manipulasi, saya bersedia menerima sanksi akademik sesuai aturan FMIPA Unila.
                 </span>
             </label>
 
-            <button type="submit" class="px-6 py-3 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 shadow-sm shadow-blue-200 shrink-0 flex items-center gap-2 transition-all">
+            <button type="submit"
+                {{ $isBlocked ? 'disabled' : '' }}
+                class="px-6 py-3 rounded-xl {{ $isBlocked ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-200' }} font-bold text-xs shrink-0 flex items-center gap-2 transition-all">
                 <span>{{ $isEditing ? 'Simpan Perubahan' : 'Kirim Pengajuan' }}</span>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
             </button>
         </div>
     </form>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const fileBoxes = document.querySelectorAll('[data-file-box]');
+    const badge = document.getElementById('files-ready-badge');
+    const hint = document.getElementById('files-ready-hint');
+    const objectUrls = new Map();
+
+    function formatSize(bytes) {
+        if (bytes >= 1024 * 1024) {
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+        return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+    }
+
+    function updateSummary() {
+        let readyCount = 0;
+        fileBoxes.forEach((box) => {
+            const panel = box.querySelector('[data-preview-panel]');
+            if (panel && !panel.classList.contains('hidden')) {
+                readyCount++;
+            }
+        });
+
+        if (!badge || !hint) return;
+
+        if (readyCount === fileBoxes.length) {
+            badge.textContent = `${readyCount} / ${fileBoxes.length} Berkas Siap`;
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700';
+            hint.textContent = 'Periksa kembali pratinjau PDF di atas untuk memastikan file tidak tertukar sebelum mengirim pengajuan.';
+        } else {
+            badge.textContent = `${readyCount} / ${fileBoxes.length} Berkas Terpilih`;
+            badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700';
+            hint.textContent = 'Lengkapi seluruh berkas PDF di atas agar dapat meninjau pratinjau sebelum mengirim.';
+        }
+    }
+
+    fileBoxes.forEach((box) => {
+        const key = box.getAttribute('data-file-box');
+        const input = box.querySelector('.js-pdf-input');
+        const btnLabel = box.querySelector('[data-btn-label]');
+        const panel = box.querySelector('[data-preview-panel]');
+        const nameEl = box.querySelector('[data-file-name]');
+        const metaEl = box.querySelector('[data-file-meta]');
+        const previewLink = box.querySelector('[data-preview-link]');
+        const errorEl = box.querySelector('[data-file-error]');
+
+        if (!input) return;
+
+        input.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            errorEl.classList.add('hidden');
+            errorEl.textContent = '';
+
+            if (!file) return;
+
+            if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                errorEl.textContent = 'Format file harus PDF.';
+                errorEl.classList.remove('hidden');
+                this.value = '';
+                return;
+            }
+
+            if (file.size > 2 * 1024 * 1024) {
+                errorEl.textContent = 'Ukuran file melebihi batas maksimal 2 MB.';
+                errorEl.classList.remove('hidden');
+                this.value = '';
+                return;
+            }
+
+            if (objectUrls.has(key)) {
+                URL.revokeObjectURL(objectUrls.get(key));
+            }
+
+            const blobUrl = URL.createObjectURL(file);
+            objectUrls.set(key, blobUrl);
+
+            nameEl.textContent = file.name;
+            metaEl.textContent = `PDF · ${formatSize(file.size)} · Siap dikirim`;
+            previewLink.href = blobUrl;
+            btnLabel.textContent = 'Ganti Berkas PDF';
+            panel.classList.remove('hidden');
+
+            updateSummary();
+        });
+    });
+
+    updateSummary();
+});
+</script>
 @endsection

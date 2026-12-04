@@ -203,9 +203,8 @@
                                             <p class="text-xs font-bold text-slate-800">Dokumen Persyaratan Mahasiswa</p>
                                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                                                 @foreach([
-                                                    ['label' => 'Berkas Pendaftaran', 'file' => $item->document_file],
-                                                    ['label' => 'Surat Pernyataan', 'file' => $item->statement_file],
-                                                    ['label' => 'Esai Motivasi', 'file' => $item->motivation_file],
+                                                    ['label' => 'Transkrip / KHS Terakhir', 'file' => $item->document_file],
+                                                    ['label' => 'Surat Pernyataan Bebas Beasiswa', 'file' => $item->statement_file],
                                                 ] as $doc)
                                                     <div class="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
                                                         <div>
