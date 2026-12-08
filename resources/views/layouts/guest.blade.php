@@ -24,7 +24,7 @@
                 <span>Fakultas Matematika dan Ilmu Pengetahuan Alam · Universitas Lampung</span>
             </div>
             <div class="text-blue-100 hidden sm:block">
-                {{ \Carbon\Carbon::now()->translatedFormat('l, d F Y') }}
+                {{ now()->translatedFormat('l, d F Y') }}
             </div>
         </div>
     </div>
