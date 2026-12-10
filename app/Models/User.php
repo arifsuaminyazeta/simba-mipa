@@ -125,6 +125,7 @@ class User extends Authenticatable
             'is_awardee' => 'boolean',
             'is_alumni_awardee' => 'boolean',
             'is_active' => 'boolean',
+            'dosen_pa_id' => 'integer',
         ];
     }
 }

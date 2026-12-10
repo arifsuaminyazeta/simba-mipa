@@ -11,6 +11,13 @@ beforeEach(function () {
     Storage::fake('public');
 });
 
+it('casts advisor IDs returned as strings to integers', function () {
+    $user = new User();
+    $user->setRawAttributes(['dosen_pa_id' => '42']);
+
+    expect($user->dosen_pa_id)->toBe(42);
+});
+
 it('stores eligible scholarship applications and blocks duplicates', function () {
     $student = User::factory()->create(['role' => 'mahasiswa']);
     $scholarship = Scholarship::create([
