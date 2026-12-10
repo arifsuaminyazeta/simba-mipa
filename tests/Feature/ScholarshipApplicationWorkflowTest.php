@@ -12,14 +12,14 @@ beforeEach(function () {
 });
 
 it('casts advisor IDs returned as strings to integers', function () {
-    $user = new User();
+    $user = new User;
     $user->setRawAttributes(['dosen_pa_id' => '42']);
 
     expect($user->dosen_pa_id)->toBe(42);
 });
 
 it('casts application owner IDs returned as strings to integers', function () {
-    $application = new ScholarshipApplication();
+    $application = new ScholarshipApplication;
     $application->setRawAttributes(['user_id' => '42']);
 
     expect($application->user_id)->toBe(42);
@@ -299,6 +299,10 @@ it('requires a recommendation and confirms an awardee only after LoA review', fu
         ->and($application->recommendation_letter_file)->not->toBeNull();
 
     $this->actingAs($student)
+        ->get(route('mahasiswa.pendaftaran.recommendation', $application))
+        ->assertDownload(basename($application->recommendation_letter_file));
+
+    $this->actingAs($student)
         ->get(route('pendaftaran.show', $application))
         ->assertOk()
         ->assertSee('Beasiswa Sains');
@@ -340,7 +344,6 @@ it('requires a recommendation and confirms an awardee only after LoA review', fu
         ->and($student->fresh()->is_awardee)->toBeTrue()
         ->and($student->fresh()->is_alumni_awardee)->toBeFalse();
 });
-
 
 it('locks catalog search and new applications while an awardee scholarship is active and unlocks after expiry', function () {
     $student = User::factory()->create([
