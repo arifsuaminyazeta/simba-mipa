@@ -64,7 +64,7 @@
 
             <div class="flex flex-col sm:flex-row sm:items-center gap-4 pb-3 border-b border-slate-100">
                 @if($user->avatar)
-                    <img src="{{ asset('storage/'.$user->avatar) }}" alt="{{ $user->name }}" style="width: 64px; height: 64px;" class="rounded-2xl object-cover border border-slate-200 shrink-0">
+                    <img src="{{ route('profile.avatar') }}" alt="{{ $user->name }}" style="width: 64px; height: 64px;" class="rounded-2xl object-cover border border-slate-200 shrink-0">
                 @else
                     <div style="width: 64px; height: 64px;" class="rounded-2xl bg-blue-600 text-white font-bold flex items-center justify-center text-lg shrink-0">
                         {{ strtoupper(mb_substr($user->name, 0, 1)) }}

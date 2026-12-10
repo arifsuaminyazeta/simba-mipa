@@ -255,6 +255,21 @@ it('requires a recommendation and confirms an awardee only after LoA review', fu
         'document_file' => 'applications/transkrip.pdf',
         'status' => 'pending',
     ]);
+    Storage::disk('public')->put('applications/transkrip.pdf', '%PDF-1.4 transcript');
+
+    $this->actingAs($student)
+        ->get(route('files.application', [$application, 'application']))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+
+    $this->actingAs($advisor)
+        ->get(route('files.application', [$application, 'application']))
+        ->assertOk();
+
+    $otherStudent = User::factory()->create(['role' => 'mahasiswa']);
+    $this->actingAs($otherStudent)
+        ->get(route('files.application', [$application, 'application']))
+        ->assertForbidden();
 
     $this->actingAs($advisor)
         ->post(route('verifikasi.dosen', $application), [
@@ -298,9 +313,29 @@ it('requires a recommendation and confirms an awardee only after LoA review', fu
     expect($application->status)->toBe('approved_by_admin')
         ->and($application->recommendation_letter_file)->not->toBeNull();
 
+    $this->actingAs($admin)
+        ->get(route('verifikasi.akhir'))
+        ->assertOk()
+        ->assertSee('Unggah ulang Surat Rekomendasi (PDF)');
+
+    $this->actingAs($admin)
+        ->from(route('verifikasi.akhir'))
+        ->patch(route('verifikasi.recommendation.replace', $application), [
+            'recommendation_letter_file' => UploadedFile::fake()->createWithContent('recommendation-revised.pdf', '%PDF-1.4 revised recommendation'),
+        ])
+        ->assertRedirect(route('verifikasi.akhir', absolute: false));
+
+    $application->refresh();
+
     $this->actingAs($student)
         ->get(route('mahasiswa.pendaftaran.recommendation', $application))
         ->assertDownload(basename($application->recommendation_letter_file));
+
+    Storage::disk('public')->delete($application->recommendation_letter_file);
+
+    $this->actingAs($student)
+        ->get(route('mahasiswa.pendaftaran.recommendation', $application))
+        ->assertNotFound();
 
     $this->actingAs($student)
         ->get(route('pendaftaran.show', $application))

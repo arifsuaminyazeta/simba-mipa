@@ -128,15 +128,15 @@
                                             <p class="text-xs font-bold text-slate-800">Dokumen Pengajuan</p>
                                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                                 @foreach([
-                                                    ['label' => 'KHS / Berkas Pendaftaran', 'file' => $item->document_file],
-                                                    ['label' => 'Surat Pernyataan Tidak Menerima Beasiswa Lain', 'file' => $item->statement_file],
-                                                    ['label' => 'Surat Rekomendasi', 'file' => $item->recommendation_letter_file],
-                                                    ['label' => 'Bukti Kelolosan LoA/SK', 'file' => $item->acceptance_proof_file],
+                                                    ['label' => 'KHS / Berkas Pendaftaran', 'file' => $item->document_file, 'type' => 'application'],
+                                                    ['label' => 'Surat Pernyataan Tidak Menerima Beasiswa Lain', 'file' => $item->statement_file, 'type' => 'statement'],
+                                                    ['label' => 'Surat Rekomendasi', 'file' => $item->recommendation_letter_file, 'type' => 'recommendation'],
+                                                    ['label' => 'Bukti Kelolosan LoA/SK', 'file' => $item->acceptance_proof_file, 'type' => 'acceptance'],
                                                 ] as $doc)
                                                     <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
                                                         <span class="text-xs font-semibold text-slate-800">{{ $doc['label'] }}</span>
                                                         @if($doc['file'])
-                                                            <a href="{{ asset('storage/'.$doc['file']) }}" target="_blank" rel="noopener noreferrer"
+                                                            <a href="{{ route('files.application', [$item, $doc['type']]) }}" target="_blank" rel="noopener noreferrer"
                                                                class="shrink-0 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-100 transition">
                                                                 Lihat PDF
                                                             </a>
@@ -275,15 +275,15 @@
                                                 <p class="text-xs font-bold text-slate-800">Dokumen Pengajuan</p>
                                                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                                     @foreach([
-                                                        ['label' => 'KHS / Berkas Pendaftaran', 'file' => $item->document_file],
-                                                        ['label' => 'Surat Pernyataan Tidak Menerima Beasiswa Lain', 'file' => $item->statement_file],
-                                                        ['label' => 'Surat Rekomendasi', 'file' => $item->recommendation_letter_file],
-                                                        ['label' => 'Bukti Kelolosan LoA/SK', 'file' => $item->acceptance_proof_file],
+                                                        ['label' => 'KHS / Berkas Pendaftaran', 'file' => $item->document_file, 'type' => 'application'],
+                                                        ['label' => 'Surat Pernyataan Tidak Menerima Beasiswa Lain', 'file' => $item->statement_file, 'type' => 'statement'],
+                                                        ['label' => 'Surat Rekomendasi', 'file' => $item->recommendation_letter_file, 'type' => 'recommendation'],
+                                                        ['label' => 'Bukti Kelolosan LoA/SK', 'file' => $item->acceptance_proof_file, 'type' => 'acceptance'],
                                                     ] as $doc)
                                                         <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5">
                                                             <span class="text-xs font-semibold text-slate-800">{{ $doc['label'] }}</span>
                                                             @if($doc['file'])
-                                                                <a href="{{ asset('storage/'.$doc['file']) }}" target="_blank" rel="noopener noreferrer"
+                                                                <a href="{{ route('files.application', [$item, $doc['type']]) }}" target="_blank" rel="noopener noreferrer"
                                                                    class="shrink-0 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-100 transition">
                                                                     Lihat PDF
                                                                 </a>
@@ -294,6 +294,23 @@
                                                     @endforeach
                                                 </div>
                                             </div>
+
+                                            @if(in_array($item->status, ['approved_by_admin', 'loa_submitted', 'awardee_confirmed'], true))
+                                                <form action="{{ route('verifikasi.recommendation.replace', $item) }}" method="POST" enctype="multipart/form-data" class="space-y-3 rounded-xl border border-blue-100 bg-blue-50/50 p-4">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <div>
+                                                        <label class="mb-1.5 block text-xs font-semibold text-slate-700">Unggah ulang Surat Rekomendasi (PDF)</label>
+                                                        <input type="file" name="recommendation_letter_file" accept=".pdf,application/pdf" required class="block w-full text-xs text-slate-600">
+                                                        @error('recommendation_letter_file')
+                                                            <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                                                        @enderror
+                                                    </div>
+                                                    <div class="flex justify-end">
+                                                        <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700">Perbarui Surat Rekomendasi</button>
+                                                    </div>
+                                                </form>
+                                            @endif
 
                                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                                 <div class="rounded-xl border border-slate-200 p-4">

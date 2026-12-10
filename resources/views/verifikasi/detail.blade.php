@@ -90,11 +90,11 @@
                 @if($application->document_file)
                     <div class="flex items-center gap-2">
                         <button type="button"
-                                onclick="openPdfModal('Berkas Pendaftaran (Transkrip / KHS)', '{{ asset('storage/'.$application->document_file) }}')"
+                                onclick="openPdfModal('Berkas Pendaftaran (Transkrip / KHS)', '{{ route('files.application', [$application, 'application']) }}')"
                                 class="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-100 transition">
                             Pratinjau Modal
                         </button>
-                        <a href="{{ asset('storage/'.$application->document_file) }}"
+                        <a href="{{ route('files.application', [$application, 'application']) }}"
                            target="_blank" rel="noopener noreferrer"
                            class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
                             Lihat Dokumen
@@ -114,11 +114,11 @@
                 @if($application->statement_file)
                     <div class="flex items-center gap-2">
                         <button type="button"
-                                onclick="openPdfModal('Surat Pernyataan', '{{ asset('storage/'.$application->statement_file) }}')"
+                                onclick="openPdfModal('Surat Pernyataan', '{{ route('files.application', [$application, 'statement']) }}')"
                                 class="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-100 transition">
                             Pratinjau Modal
                         </button>
-                        <a href="{{ asset('storage/'.$application->statement_file) }}"
+                        <a href="{{ route('files.application', [$application, 'statement']) }}"
                            target="_blank" rel="noopener noreferrer"
                            class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
                             Lihat Dokumen
@@ -138,11 +138,11 @@
                 @if($application->recommendation_letter_file)
                     <div class="flex items-center gap-2">
                         <button type="button"
-                                onclick="openPdfModal('Surat Rekomendasi Admin', '{{ asset('storage/'.$application->recommendation_letter_file) }}')"
+                                onclick="openPdfModal('Surat Rekomendasi Admin', '{{ route('files.application', [$application, 'recommendation']) }}')"
                                 class="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-100 transition">
                             Pratinjau Modal
                         </button>
-                        <a href="{{ asset('storage/'.$application->recommendation_letter_file) }}"
+                        <a href="{{ route('files.application', [$application, 'recommendation']) }}"
                            target="_blank" rel="noopener noreferrer"
                            class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
                             Lihat Dokumen
@@ -162,11 +162,11 @@
                 @if($application->acceptance_proof_file)
                     <div class="flex items-center gap-2">
                         <button type="button"
-                                onclick="openPdfModal('Bukti Kelolosan Resmi', '{{ asset('storage/'.$application->acceptance_proof_file) }}')"
+                                onclick="openPdfModal('Bukti Kelolosan Resmi', '{{ route('files.application', [$application, 'acceptance']) }}')"
                                 class="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-100 transition">
                             Pratinjau Modal
                         </button>
-                        <a href="{{ asset('storage/'.$application->acceptance_proof_file) }}"
+                        <a href="{{ route('files.application', [$application, 'acceptance']) }}"
                            target="_blank" rel="noopener noreferrer"
                            class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
                             Lihat Bukti

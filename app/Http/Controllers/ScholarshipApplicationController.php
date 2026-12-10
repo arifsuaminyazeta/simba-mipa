@@ -416,7 +416,14 @@ class ScholarshipApplicationController extends Controller
         abort_unless(in_array($application->status, ['approved_by_admin', 'loa_submitted', 'awardee_confirmed'], true), 404);
         abort_unless($application->recommendation_letter_file, 404);
 
-        return Storage::disk('public')->download(
+        $disk = Storage::disk('public');
+        abort_unless(
+            $disk->exists($application->recommendation_letter_file),
+            404,
+            'File surat rekomendasi tidak ditemukan. Minta Admin mengunggah ulang berkas.'
+        );
+
+        return $disk->download(
             $application->recommendation_letter_file,
             basename($application->recommendation_letter_file)
         );

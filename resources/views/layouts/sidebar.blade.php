@@ -132,7 +132,7 @@
     <div class="p-3 border-t border-slate-100 flex items-center justify-between gap-2">
         <a href="{{ auth()->check() ? route('profile.edit') : '#' }}" title="Kelola Profil" class="flex items-center gap-3 overflow-hidden flex-1 p-1.5 rounded-xl transition-colors {{ request()->routeIs('profile.*') ? 'bg-blue-50' : 'hover:bg-slate-50' }}">
             @if($user?->avatar)
-                <img src="{{ asset('storage/'.$user->avatar) }}" alt="{{ $displayName }}" class="w-9 h-9 rounded-xl object-cover shrink-0 shadow-xs">
+                <img src="{{ route('profile.avatar') }}" alt="{{ $displayName }}" class="w-9 h-9 rounded-xl object-cover shrink-0 shadow-xs">
             @else
                 <div class="w-9 h-9 rounded-xl {{ $role === 'mahasiswa' ? 'bg-emerald-600' : ($role === 'dosen_pa' ? 'bg-indigo-600' : 'bg-blue-600') }} text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-xs">
                     {{ $initial }}

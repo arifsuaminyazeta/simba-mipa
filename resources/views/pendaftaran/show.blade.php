@@ -48,25 +48,25 @@
         <h2 class="font-bold text-slate-800 mb-5">Dokumen Pengajuan</h2>
         <div class="space-y-3">
             @foreach([
-                'Berkas pendaftaran' => $application->document_file,
-                'Surat pernyataan' => $application->statement_file,
-                'Surat rekomendasi' => $application->recommendation_letter_file,
-                'Bukti kelolosan LoA/SK' => $application->acceptance_proof_file,
-            ] as $label => $file)
+                ['label' => 'Berkas pendaftaran', 'file' => $application->document_file, 'type' => 'application'],
+                ['label' => 'Surat pernyataan', 'file' => $application->statement_file, 'type' => 'statement'],
+                ['label' => 'Surat rekomendasi', 'file' => $application->recommendation_letter_file, 'type' => 'recommendation'],
+                ['label' => 'Bukti kelolosan LoA/SK', 'file' => $application->acceptance_proof_file, 'type' => 'acceptance'],
+            ] as $document)
                 <div class="flex items-center justify-between gap-3 p-4 bg-slate-50 rounded-xl">
-                    <span class="text-sm font-medium text-slate-700">{{ $label }}</span>
-                    @if($file)
-                        @if($label === 'Surat rekomendasi')
+                    <span class="text-sm font-medium text-slate-700">{{ $document['label'] }}</span>
+                    @if($document['file'])
+                        @if($document['type'] === 'recommendation')
                             <a href="{{ route('mahasiswa.pendaftaran.recommendation', $application) }}" class="text-xs font-semibold text-blue-600 hover:underline">Unduh PDF</a>
                         @else
-                            <a href="{{ asset('storage/'.$file) }}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-blue-600 hover:underline">Lihat PDF</a>
+                            <a href="{{ route('files.application', [$application, $document['type']]) }}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-blue-600 hover:underline">Lihat PDF</a>
                         @endif
                     @else
-                        @if($label === 'Surat rekomendasi')
+                        @if($document['type'] === 'recommendation')
                             <span class="text-xs text-amber-600 font-medium">
                                 {{ in_array($application->status, ['rejected_by_dosen', 'rejected_by_admin'], true) ? 'Tidak diterbitkan (pengajuan ditolak)' : 'Menunggu dokumen dari Admin' }}
                             </span>
-                        @elseif($label === 'Bukti kelolosan LoA/SK')
+                        @elseif($document['type'] === 'acceptance')
                             <span class="text-xs text-slate-400">
                                 {{ $application->status === 'approved_by_admin' ? 'Silakan unggah LoA/SK Anda' : 'Menunggu tahap unggah LoA/SK' }}
                             </span>

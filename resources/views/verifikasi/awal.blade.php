@@ -203,8 +203,8 @@
                                             <p class="text-xs font-bold text-slate-800">Dokumen Persyaratan Mahasiswa</p>
                                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                                                 @foreach([
-                                                    ['label' => 'Transkrip / KHS Terakhir', 'file' => $item->document_file],
-                                                    ['label' => 'Surat Pernyataan Bebas Beasiswa', 'file' => $item->statement_file],
+                                                    ['label' => 'Transkrip / KHS Terakhir', 'file' => $item->document_file, 'type' => 'application'],
+                                                    ['label' => 'Surat Pernyataan Bebas Beasiswa', 'file' => $item->statement_file, 'type' => 'statement'],
                                                 ] as $doc)
                                                     <div class="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
                                                         <div>
@@ -212,7 +212,7 @@
                                                             <p class="mt-0.5 text-[11px] text-slate-400">Format PDF</p>
                                                         </div>
                                                         @if($doc['file'])
-                                                            <a href="{{ asset('storage/'.$doc['file']) }}" target="_blank"
+                                                            <a href="{{ route('files.application', [$item, $doc['type']]) }}" target="_blank"
                                                                class="inline-flex w-full items-center justify-center rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 hover:bg-blue-100 transition">
                                                                 Lihat PDF
                                                             </a>

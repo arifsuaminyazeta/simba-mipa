@@ -7,6 +7,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ScholarshipApplicationController;
 use App\Http\Controllers\ScholarshipController;
 use App\Http\Controllers\SemesterEvaluationController;
+use App\Http\Controllers\StoredFileController;
 use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::get('/profile/avatar', [StoredFileController::class, 'avatar'])->name('profile.avatar');
+    Route::get('/files/applications/{application}/{document}', [StoredFileController::class, 'application'])->name('files.application');
+    Route::get('/files/evaluations/{evaluation}', [StoredFileController::class, 'evaluation'])->name('files.evaluation');
 
     Route::prefix('dashboard')->name('dashboard.')->group(function () {
         Route::get('/admin', [DashboardController::class, 'admin'])->middleware('role:admin')->name('admin');
