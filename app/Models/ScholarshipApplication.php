@@ -25,6 +25,7 @@ class ScholarshipApplication extends Model
     ];
 
     protected $casts = [
+        'user_id' => 'integer',
         'gpa_score' => 'decimal:2',
         'award_start_date' => 'date',
         'award_duration_months' => 'integer',

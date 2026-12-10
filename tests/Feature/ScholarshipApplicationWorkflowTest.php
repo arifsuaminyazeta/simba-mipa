@@ -18,6 +18,13 @@ it('casts advisor IDs returned as strings to integers', function () {
     expect($user->dosen_pa_id)->toBe(42);
 });
 
+it('casts application owner IDs returned as strings to integers', function () {
+    $application = new ScholarshipApplication();
+    $application->setRawAttributes(['user_id' => '42']);
+
+    expect($application->user_id)->toBe(42);
+});
+
 it('stores eligible scholarship applications and blocks duplicates', function () {
     $student = User::factory()->create(['role' => 'mahasiswa']);
     $scholarship = Scholarship::create([
@@ -290,6 +297,11 @@ it('requires a recommendation and confirms an awardee only after LoA review', fu
     $application->refresh();
     expect($application->status)->toBe('approved_by_admin')
         ->and($application->recommendation_letter_file)->not->toBeNull();
+
+    $this->actingAs($student)
+        ->get(route('pendaftaran.show', $application))
+        ->assertOk()
+        ->assertSee('Beasiswa Sains');
 
     $this->actingAs($student)
         ->get(route('pendaftaran.upload', $application))
