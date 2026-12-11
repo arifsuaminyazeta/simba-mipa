@@ -7,10 +7,11 @@
     $statusBadge = match ($application->status) {
         'awardee_confirmed', 'accepted' => ['label' => 'Resmi Awardee', 'class' => 'bg-emerald-50 text-emerald-700 border-emerald-200'],
         'loa_submitted' => ['label' => 'LoA / SK Diunggah (Menunggu Verifikasi)', 'class' => 'bg-indigo-50 text-indigo-700 border-indigo-200'],
-        'approved_by_admin', 'approved' => ['label' => 'Disetujui Admin (Surat Rekomendasi Terbit)', 'class' => 'bg-emerald-50 text-emerald-700 border-emerald-200'],
-        'verified_by_dosen' => ['label' => 'Diverifikasi Dosen PA (Menunggu Admin)', 'class' => 'bg-blue-50 text-blue-700 border-blue-200'],
+        'approved_by_admin', 'approved' => ['label' => 'Lolos Kuota · Surat Rekomendasi Terbit', 'class' => 'bg-emerald-50 text-emerald-700 border-emerald-200'],
+        'assessed_by_reviewer' => ['label' => 'Sudah Dinilai Tim Penilai (Menunggu Pemeringkatan Admin)', 'class' => 'bg-violet-50 text-violet-700 border-violet-200'],
+        'verified_by_dosen' => ['label' => 'Diverifikasi Dosen PA (Menunggu Tim Penilai)', 'class' => 'bg-blue-50 text-blue-700 border-blue-200'],
         'rejected_by_dosen' => ['label' => 'Ditolak Dosen PA', 'class' => 'bg-rose-50 text-rose-700 border-rose-200'],
-        'rejected_by_admin', 'rejected' => ['label' => 'Ditolak Admin Fakultas', 'class' => 'bg-rose-50 text-rose-700 border-rose-200'],
+        'rejected_by_admin', 'rejected' => ['label' => 'Tidak Lolos Kuota / Ditolak Admin', 'class' => 'bg-rose-50 text-rose-700 border-rose-200'],
         default => ['label' => 'Menunggu Verifikasi Dosen PA', 'class' => 'bg-amber-50 text-amber-700 border-amber-200'],
     };
 @endphp
@@ -44,14 +45,72 @@
         </div>
     </div>
 
+    @if($application->final_score !== null)
+    @php
+        $wAcad = $application->academic_weight ?? 40;
+        $wAch = $application->achievement_weight ?? 30;
+        $wMot = $application->motivation_weight ?? 30;
+    @endphp
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h2 class="font-bold text-slate-800">Transparansi Hasil Penilaian Seleksi</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Rincian nilai berbobot ({{ $wAcad }}% Akademik · {{ $wAch }}% Prestasi · {{ $wMot }}% Motivation Letter) dari Tim Penilai FMIPA.</p>
+            </div>
+            @if(isset($computedRank) && $computedRank)
+                @php
+                    $quota = $application->scholarship->quota;
+                    $inQuota = $quota === null || $computedRank <= $quota;
+                @endphp
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border {{ $inQuota ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200' }}">
+                    Peringkat #{{ $computedRank }} {{ $totalRanked ? 'dari '.$totalRanked.' pendaftar dinilai' : '' }}
+                    @if($quota !== null)
+                        · {{ $inQuota ? 'Dalam Kuota ('.$quota.')' : 'Di Luar Kuota ('.$quota.')' }}
+                    @endif
+                </span>
+            @endif
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="rounded-xl bg-slate-50 border border-slate-100 p-4">
+                <p class="text-[11px] font-semibold text-slate-400 uppercase">Akademik ({{ $wAcad }}%)</p>
+                <p class="text-xl font-extrabold text-slate-800 mt-1">{{ number_format((float) $application->academic_score, 2) }}</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">Bobot: {{ number_format((float) $application->academic_score * ($wAcad / 100), 2) }}</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-100 p-4">
+                <p class="text-[11px] font-semibold text-slate-400 uppercase">Prestasi ({{ $wAch }}%)</p>
+                <p class="text-xl font-extrabold text-slate-800 mt-1">{{ number_format((float) $application->achievement_score, 2) }}</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">Bobot: {{ number_format((float) $application->achievement_score * ($wAch / 100), 2) }}</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-100 p-4">
+                <p class="text-[11px] font-semibold text-slate-400 uppercase">Motivation ({{ $wMot }}%)</p>
+                <p class="text-xl font-extrabold text-slate-800 mt-1">{{ number_format((float) $application->motivation_score, 2) }}</p>
+                <p class="text-[10px] text-slate-400 mt-0.5">Bobot: {{ number_format((float) $application->motivation_score * ($wMot / 100), 2) }}</p>
+            </div>
+            <div class="rounded-xl bg-blue-50 border border-blue-200 p-4">
+                <p class="text-[11px] font-bold text-blue-600 uppercase">Skor Akhir</p>
+                <p class="text-2xl font-extrabold text-blue-700 mt-1">{{ number_format((float) $application->final_score, 2) }}</p>
+                <p class="text-[10px] text-blue-600 mt-0.5">Skala maksimal 100.00</p>
+            </div>
+        </div>
+
+        <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
+            <p class="text-xs font-bold text-slate-700">Catatan Umpan Balik Tim Penilai</p>
+            <p class="text-sm text-slate-600 mt-1 whitespace-pre-line">{{ $application->reviewer_notes ?: 'Tidak ada catatan umpan balik tambahan.' }}</p>
+        </div>
+    </div>
+    @endif
+
     <div class="bg-white border border-slate-200 rounded-2xl p-6">
         <h2 class="font-bold text-slate-800 mb-5">Dokumen Pengajuan</h2>
         <div class="space-y-3">
             @foreach([
-                ['label' => 'Berkas pendaftaran', 'file' => $application->document_file, 'type' => 'application'],
-                ['label' => 'Surat pernyataan', 'file' => $application->statement_file, 'type' => 'statement'],
-                ['label' => 'Surat rekomendasi', 'file' => $application->recommendation_letter_file, 'type' => 'recommendation'],
-                ['label' => 'Bukti kelolosan LoA/SK', 'file' => $application->acceptance_proof_file, 'type' => 'acceptance'],
+                ['label' => '1. KHS / Transkrip Nilai Terbaru', 'file' => $application->document_file, 'type' => 'application'],
+                ['label' => '2. Surat Pernyataan Tidak Menerima Beasiswa Lain', 'file' => $application->statement_file, 'type' => 'statement'],
+                ['label' => '3. Sertifikat Prestasi / Keaktifan Organisasi (Opsional)', 'file' => $application->achievement_file, 'type' => 'achievement'],
+                ['label' => '4. Motivation Letter', 'file' => $application->motivation_letter_file, 'type' => 'motivation'],
+                ['label' => 'Surat Rekomendasi Fakultas', 'file' => $application->recommendation_letter_file, 'type' => 'recommendation'],
+                ['label' => 'Bukti Kelolosan LoA/SK', 'file' => $application->acceptance_proof_file, 'type' => 'acceptance'],
             ] as $document)
                 <div class="flex items-center justify-between gap-3 p-4 bg-slate-50 rounded-xl">
                     <span class="text-sm font-medium text-slate-700">{{ $document['label'] }}</span>
@@ -70,6 +129,8 @@
                             <span class="text-xs text-slate-400">
                                 {{ $application->status === 'approved_by_admin' ? 'Silakan unggah LoA/SK Anda' : 'Menunggu tahap unggah LoA/SK' }}
                             </span>
+                        @elseif($document['type'] === 'achievement')
+                            <span class="text-xs text-slate-400">Tidak dilampirkan (opsional)</span>
                         @else
                             <span class="text-xs text-slate-400">Belum tersedia</span>
                         @endif

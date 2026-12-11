@@ -18,7 +18,7 @@ class UserController extends Controller
         $this->ensureAdmin($request);
 
         $filters = $request->validate([
-            'tab' => ['nullable', Rule::in(['dosen_pa', 'mahasiswa'])],
+            'tab' => ['nullable', Rule::in(['dosen_pa', 'tim_penilai', 'mahasiswa'])],
             'search' => ['nullable', 'string', 'max:100'],
             'major' => ['nullable', Rule::in(self::MAJORS)],
             'academic_status' => ['nullable', Rule::in(self::ACADEMIC_STATUSES)],
@@ -31,7 +31,7 @@ class UserController extends Controller
             || filled($filters['student_category'] ?? null)
             || $request->filled('students_page');
 
-        $activeTab = $filters['tab'] ?? ($hasStudentFilter ? 'mahasiswa' : 'dosen_pa');
+        $activeTab = $filters['tab'] ?? ($request->filled('reviewers_page') ? 'tim_penilai' : ($hasStudentFilter ? 'mahasiswa' : 'dosen_pa'));
         $majors = self::MAJORS;
 
         $lecturers = User::query()
@@ -44,6 +44,13 @@ class UserController extends Controller
             ->orderBy('major')
             ->orderBy('name')
             ->paginate(10, ['*'], 'lecturers_page')
+            ->withQueryString();
+
+        $reviewers = User::query()
+            ->where('role', 'tim_penilai')
+            ->orderBy('major')
+            ->orderBy('name')
+            ->paginate(10, ['*'], 'reviewers_page')
             ->withQueryString();
 
         $activeAdvisors = User::query()
@@ -99,6 +106,7 @@ class UserController extends Controller
         return view('users.index', compact(
             'activeTab',
             'lecturers',
+            'reviewers',
             'activeAdvisors',
             'majors',
             'activeStudentCount',
@@ -194,29 +202,34 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'nim_nip' => ['required', 'string', 'max:255', 'unique:users,nim_nip'],
+            'role' => ['nullable', Rule::in(['dosen_pa', 'tim_penilai'])],
             'major' => ['required', Rule::in(self::MAJORS)],
             'phone' => ['nullable', 'string', 'max:30'],
             'is_active' => ['sometimes', 'boolean'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
+        $role = $data['role'] ?? 'dosen_pa';
+
         User::create([
             ...$data,
-            'role' => 'dosen_pa',
+            'role' => $role,
             'academic_status' => 'aktif',
             'is_awardee' => false,
             'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
         ]);
 
+        $label = $role === 'tim_penilai' ? 'Tim Penilai' : 'Dosen PA';
+
         return redirect()
-            ->route('users.index')
-            ->with('success', 'Akun Dosen PA berhasil dibuat.');
+            ->route('users.index', ['tab' => $role])
+            ->with('success', "Akun {$label} berhasil dibuat.");
     }
 
     public function edit(Request $request, User $user)
     {
         $this->ensureAdmin($request);
-        $this->ensureLecturer($user);
+        $this->ensureStaff($user);
 
         return view('users.create', [
             'lecturer' => $user,
@@ -227,7 +240,7 @@ class UserController extends Controller
     public function update(Request $request, User $user)
     {
         $this->ensureAdmin($request);
-        $this->ensureLecturer($user);
+        $this->ensureStaff($user);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -249,9 +262,11 @@ class UserController extends Controller
 
         $user->update($data);
 
+        $label = $user->role === 'tim_penilai' ? 'Tim Penilai' : 'Dosen PA';
+
         return redirect()
-            ->route('users.index')
-            ->with('success', 'Akun Dosen PA berhasil diperbarui.');
+            ->route('users.index', ['tab' => $user->role])
+            ->with('success', "Akun {$label} berhasil diperbarui.");
     }
 
     public function updateAcademicStatus(Request $request, User $user)
@@ -369,5 +384,10 @@ class UserController extends Controller
     private function ensureLecturer(User $user): void
     {
         abort_unless($user->role === 'dosen_pa', 404);
+    }
+
+    private function ensureStaff(User $user): void
+    {
+        abort_unless(in_array($user->role, ['dosen_pa', 'tim_penilai'], true), 404);
     }
 }

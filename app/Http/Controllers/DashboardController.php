@@ -22,7 +22,7 @@ class DashboardController extends Controller
         $totalApplications = ScholarshipApplication::query()->count();$openScholarshipsCount = Scholarship::query()->where('status', 'open')->count();
 
         $pendingFinalVerificationsQuery = ScholarshipApplication::query()
-            ->whereIn('status', ['verified_by_dosen', 'loa_submitted']);
+            ->whereIn('status', ['assessed_by_reviewer', 'loa_submitted']);
 
         $pendingFinalVerificationsCount = (clone$pendingFinalVerificationsQuery)->count();
 
@@ -165,6 +165,64 @@ class DashboardController extends Controller
             'pendingKhsCount' => $pendingKhsCount,
             'recentEvaluations' => $recentEvaluations,
             'advisees' => $advisees,
+        ]);
+    }
+
+    public function penilai(Request $request)
+    {
+        $reviewer = $request->user();
+        abort_unless($reviewer && $reviewer->role === 'tim_penilai', 403);
+
+        $waitingAssessmentCount = ScholarshipApplication::query()
+            ->where('status', 'verified_by_dosen')
+            ->count();
+
+        $assessedCount = ScholarshipApplication::query()
+            ->whereNotNull('final_score')
+            ->count();
+
+        $assessedByMeCount = ScholarshipApplication::query()
+            ->where('reviewed_by', $reviewer->id)
+            ->count();
+
+        $averageFinalScore = ScholarshipApplication::query()
+            ->whereNotNull('final_score')
+            ->avg('final_score');
+
+        $pendingAssessments = ScholarshipApplication::query()
+            ->with(['user', 'scholarship'])
+            ->where('status', 'verified_by_dosen')
+            ->latest()
+            ->take(8)
+            ->get();
+
+        $recentAssessments = ScholarshipApplication::query()
+            ->with(['user', 'scholarship', 'reviewer'])
+            ->whereNotNull('final_score')
+            ->latest('reviewed_at')
+            ->take(6)
+            ->get();
+
+        $scholarshipRecaps = Scholarship::query()
+            ->withCount([
+                'applications as total_applicants_count',
+                'applications as waiting_review_count' => fn ($q) => $q->where('status', 'verified_by_dosen'),
+                'applications as assessed_count' => fn ($q) => $q->whereNotNull('final_score'),
+                'applications as approved_count' => fn ($q) => $q->whereIn('status', ['approved_by_admin', 'loa_submitted', 'awardee_confirmed']),
+            ])
+            ->orderByRaw("CASE WHEN status = 'open' THEN 0 ELSE 1 END")
+            ->orderBy('name')
+            ->get();
+
+        return view('dashboard.penilai', [
+            'reviewer' => $reviewer,
+            'waitingAssessmentCount' => $waitingAssessmentCount,
+            'assessedCount' => $assessedCount,
+            'assessedByMeCount' => $assessedByMeCount,
+            'averageFinalScore' => $averageFinalScore,
+            'pendingAssessments' => $pendingAssessments,
+            'recentAssessments' => $recentAssessments,
+            'scholarshipRecaps' => $scholarshipRecaps,
         ]);
     }
 

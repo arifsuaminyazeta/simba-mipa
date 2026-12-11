@@ -171,7 +171,7 @@
                 @php
                     $hasExistingDoc = $isEditing && !empty($application->document_file);
                 @endphp
-                <div class="border border-slate-200 rounded-xl p-4 space-y-3" data-file-box="document_file">
+                <div class="border border-slate-200 rounded-xl p-4 space-y-3" data-file-box="document_file" data-required-file="true">
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div class="space-y-0.5">
                             <p class="text-xs font-bold text-slate-800">1. Transkrip Nilai / KHS Kumulatif Terakhir <span class="text-rose-500">*</span></p>
@@ -219,7 +219,7 @@
                 @php
                     $hasExistingStatement = $isEditing && !empty($application->statement_file);
                 @endphp
-                <div class="border border-slate-200 rounded-xl p-4 space-y-3" data-file-box="statement_file">
+                <div class="border border-slate-200 rounded-xl p-4 space-y-3" data-file-box="statement_file" data-required-file="true">
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div class="space-y-0.5">
                             <p class="text-xs font-bold text-slate-800">2. Surat Pernyataan Tidak Menerima Beasiswa Lain <span class="text-rose-500">*</span></p>
@@ -263,16 +263,116 @@
                     @enderror
                 </div>
 
+                <!-- File 3: Sertifikat Prestasi / Keaktifan Organisasi (Opsional) -->
+                @php
+                    $hasExistingAchievement = $isEditing && !empty($application->achievement_file);
+                @endphp
+                <div class="border border-slate-200 rounded-xl p-4 space-y-3" data-file-box="achievement_file">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="space-y-0.5">
+                            <div class="flex items-center gap-2">
+                                <p class="text-xs font-bold text-slate-800">3. Sertifikat Prestasi / Bukti Keaktifan Organisasi</p>
+                                <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Opsional</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400">Jika tidak diunggah, Tim Penilai dapat memberi nilai 0 pada komponen prestasi tanpa menghalangi pendaftaran.</p>
+                        </div>
+                        <div class="shrink-0">
+                            <label class="cursor-pointer px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center gap-2 transition-all">
+                                <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                                <span data-btn-label>{{ $hasExistingAchievement ? 'Ganti Berkas PDF' : 'Pilih Berkas PDF' }}</span>
+                                <input type="file" name="achievement_file" accept=".pdf,application/pdf" class="hidden js-pdf-input">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div data-preview-panel class="{{ $hasExistingAchievement ? '' : 'hidden' }} flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5 text-xs">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                            <div class="min-w-0">
+                                <p data-file-name class="font-semibold text-slate-800 truncate">
+                                    {{ $hasExistingAchievement ? basename($application->achievement_file) : '' }}
+                                </p>
+                                <p data-file-meta class="text-[11px] text-emerald-700">
+                                    {{ $hasExistingAchievement ? 'Berkas opsional tersimpan · Siap dinilai' : '' }}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <a data-preview-link href="{{ $hasExistingAchievement ? route('files.application', [$application, 'achievement']) : '#' }}" target="_blank" rel="noopener noreferrer"
+                               class="px-3 py-1.5 rounded-lg bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-100 font-semibold text-[11px] inline-flex items-center gap-1 transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                Lihat PDF
+                            </a>
+                        </div>
+                    </div>
+                    <p data-file-error class="hidden text-[11px] font-medium text-rose-600"></p>
+                    @error('achievement_file')
+                        <p class="text-[11px] font-medium text-rose-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <!-- File 4: Motivation Letter (Wajib) -->
+                @php
+                    $hasExistingMotivation = $isEditing && !empty($application->motivation_letter_file);
+                @endphp
+                <div class="border border-slate-200 rounded-xl p-4 space-y-3" data-file-box="motivation_letter_file" data-required-file="true">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="space-y-0.5">
+                            <p class="text-xs font-bold text-slate-800">4. Motivation Letter <span class="text-rose-500">*</span></p>
+                            <p class="text-[11px] text-slate-400">Dasar penilaian komitmen dan urgensi kebutuhan beasiswa oleh Tim Penilai.</p>
+                        </div>
+                        <div class="shrink-0">
+                            <label class="cursor-pointer px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center gap-2 transition-all">
+                                <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                                <span data-btn-label>{{ $hasExistingMotivation ? 'Ganti Berkas PDF' : 'Pilih Berkas PDF' }}</span>
+                                <input type="file" name="motivation_letter_file" accept=".pdf,application/pdf" {{ $isEditing ? '' : 'required' }} class="hidden js-pdf-input">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div data-preview-panel class="{{ $hasExistingMotivation ? '' : 'hidden' }} flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5 text-xs">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                            <div class="min-w-0">
+                                <p data-file-name class="font-semibold text-slate-800 truncate">
+                                    {{ $hasExistingMotivation ? basename($application->motivation_letter_file) : '' }}
+                                </p>
+                                <p data-file-meta class="text-[11px] text-emerald-700">
+                                    {{ $hasExistingMotivation ? 'Berkas tersimpan · Siap dinilai' : '' }}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <a data-preview-link href="{{ $hasExistingMotivation ? route('files.application', [$application, 'motivation']) : '#' }}" target="_blank" rel="noopener noreferrer"
+                               class="px-3 py-1.5 rounded-lg bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-100 font-semibold text-[11px] inline-flex items-center gap-1 transition">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                Lihat PDF
+                            </a>
+                        </div>
+                    </div>
+                    <p data-file-error class="hidden text-[11px] font-medium text-rose-600"></p>
+                    @error('motivation_letter_file')
+                        <p class="text-[11px] font-medium text-rose-600">{{ $message }}</p>
+                    @enderror
+                </div>
+
                 <!-- Ringkasan Status Kelengkapan Berkas Sebelum Kirim -->
+                @php
+                    $allRequiredReady = $hasExistingDoc && $hasExistingStatement && $hasExistingMotivation;
+                @endphp
                 <div id="files-confirmation-summary" class="rounded-xl border border-slate-200 bg-slate-50/80 p-4 text-xs">
                     <div class="flex items-center justify-between gap-2">
                         <p class="font-bold text-slate-700">Konfirmasi Kelengkapan Berkas</p>
-                        <span id="files-ready-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ ($hasExistingDoc && $hasExistingStatement) ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
-                            {{ ($hasExistingDoc && $hasExistingStatement) ? '2 / 2 Berkas Siap' : 'Menunggu Berkas PDF' }}
+                        <span id="files-ready-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $allRequiredReady ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' }}">
+                            {{ $allRequiredReady ? '3 / 3 Berkas Wajib Siap' : 'Menunggu Berkas Wajib PDF' }}
                         </span>
                     </div>
                     <p id="files-ready-hint" class="text-[11px] text-slate-500 mt-1">
-                        {{ ($hasExistingDoc && $hasExistingStatement) ? 'Silakan klik "Lihat PDF" pada masing-masing berkas untuk memastikan isi dokumen sudah benar sebelum mengirim.' : 'Pilih kedua berkas PDF di atas untuk memeriksa pratinjau dokumen sebelum dikirim.' }}
+                        {{ $allRequiredReady ? 'Silakan klik "Lihat PDF" pada masing-masing berkas untuk memastikan isi dokumen sudah benar sebelum mengirim.' : 'Lengkapi 3 berkas PDF wajib (KHS, Surat Pernyataan, Motivation Letter). Sertifikat Prestasi bersifat opsional.' }}
                     </p>
                 </div>
             </div>
@@ -312,24 +412,28 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function updateSummary() {
-        let readyCount = 0;
-        fileBoxes.forEach((box) => {
+        const requiredBoxes = document.querySelectorAll('[data-required-file="true"]');
+        let requiredReadyCount = 0;
+        requiredBoxes.forEach((box) => {
             const panel = box.querySelector('[data-preview-panel]');
             if (panel && !panel.classList.contains('hidden')) {
-                readyCount++;
+                requiredReadyCount++;
             }
         });
 
+        const optionalBox = document.querySelector('[data-file-box="achievement_file"]');
+        const optionalReady = optionalBox && !optionalBox.querySelector('[data-preview-panel]')?.classList.contains('hidden');
+
         if (!badge || !hint) return;
 
-        if (readyCount === fileBoxes.length) {
-            badge.textContent = `${readyCount} / ${fileBoxes.length} Berkas Siap`;
+        if (requiredReadyCount === requiredBoxes.length) {
+            badge.textContent = `${requiredReadyCount} / ${requiredBoxes.length} Berkas Wajib Siap` + (optionalReady ? ' (+1 Opsional)' : '');
             badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700';
             hint.textContent = 'Periksa kembali pratinjau PDF di atas untuk memastikan file tidak tertukar sebelum mengirim pengajuan.';
         } else {
-            badge.textContent = `${readyCount} / ${fileBoxes.length} Berkas Terpilih`;
+            badge.textContent = `${requiredReadyCount} / ${requiredBoxes.length} Berkas Wajib Terpilih`;
             badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700';
-            hint.textContent = 'Lengkapi seluruh berkas PDF di atas agar dapat meninjau pratinjau sebelum mengirim.';
+            hint.textContent = 'Lengkapi 3 berkas PDF wajib (KHS, Surat Pernyataan, Motivation Letter). Sertifikat Prestasi bersifat opsional.';
         }
     }
 

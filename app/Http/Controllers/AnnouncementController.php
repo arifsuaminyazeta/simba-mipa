@@ -19,6 +19,7 @@ class AnnouncementController extends Controller
                 $allowedTargets = match ($role) {
                     'mahasiswa' => ['public', 'all', 'mahasiswa'],
                     'dosen_pa' => ['public', 'all', 'dosen_pa'],
+                    'tim_penilai' => ['public', 'all'],
                     default => ['public'],
                 };
 

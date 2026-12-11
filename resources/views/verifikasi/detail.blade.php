@@ -5,9 +5,9 @@
 @section('content')
 <div class="space-y-6">
 
-    <a href="{{ auth()->user()->role == 'admin' ? route('verifikasi.akhir') : route('verifikasi.awal') }}"
+    <a href="{{ auth()->user()->role === 'admin' ? route('verifikasi.akhir') : (auth()->user()->role === 'tim_penilai' ? route('penilaian.index') : route('verifikasi.awal')) }}"
        class="text-sm text-blue-600 font-medium">
-        ← Kembali ke Verifikasi
+        ← Kembali ke {{ auth()->user()->role === 'tim_penilai' ? 'Daftar Penilaian' : 'Verifikasi' }}
     </a>
 
     <div>
@@ -131,6 +131,54 @@
 
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50 rounded-xl">
                 <div>
+                    <p class="font-semibold text-slate-700 text-sm">Sertifikat Prestasi / Keaktifan Organisasi <span class="text-xs font-normal text-slate-400">(Opsional)</span></p>
+                    <p class="text-xs text-slate-400 mt-1">Dasar penilaian komponen Prestasi &amp; Keaktifan (bobot 30%)</p>
+                </div>
+
+                @if($application->achievement_file)
+                    <div class="flex items-center gap-2">
+                        <button type="button"
+                                onclick="openPdfModal('Sertifikat Prestasi / Keaktifan Organisasi', '{{ route('files.application', [$application, 'achievement']) }}')"
+                                class="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-100 transition">
+                            Pratinjau Modal
+                        </button>
+                        <a href="{{ route('files.application', [$application, 'achievement']) }}"
+                           target="_blank" rel="noopener noreferrer"
+                           class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
+                            Lihat Dokumen
+                        </a>
+                    </div>
+                @else
+                    <span class="text-xs text-slate-400">Tidak dilampirkan (dapat dinilai 0)</span>
+                @endif
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50 rounded-xl">
+                <div>
+                    <p class="font-semibold text-slate-700 text-sm">Motivation Letter</p>
+                    <p class="text-xs text-slate-400 mt-1">Dasar penilaian komponen Motivation Letter (bobot 30%)</p>
+                </div>
+
+                @if($application->motivation_letter_file)
+                    <div class="flex items-center gap-2">
+                        <button type="button"
+                                onclick="openPdfModal('Motivation Letter', '{{ route('files.application', [$application, 'motivation']) }}')"
+                                class="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-100 transition">
+                            Pratinjau Modal
+                        </button>
+                        <a href="{{ route('files.application', [$application, 'motivation']) }}"
+                           target="_blank" rel="noopener noreferrer"
+                           class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold text-center hover:bg-blue-700 transition">
+                            Lihat Dokumen
+                        </a>
+                    </div>
+                @else
+                    <span class="text-xs text-slate-400">Belum tersedia</span>
+                @endif
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50 rounded-xl">
+                <div>
                     <p class="font-semibold text-slate-700 text-sm">Surat Rekomendasi Admin</p>
                     <p class="text-xs text-slate-400 mt-1">Diterbitkan oleh Subbag Kemahasiswaan setelah disetujui</p>
                 </div>
@@ -181,6 +229,59 @@
 
     </div>
 
+    @if($application->final_score !== null)
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+                <h2 class="font-bold text-slate-800">Hasil Penilaian Berbobot (Tim Penilai)</h2>
+                <p class="text-xs text-slate-400 mt-0.5">
+                    Dinilai oleh {{ $application->reviewer?->name ?? 'Tim Penilai' }}
+                    {{ $application->reviewed_at ? '· '.$application->reviewed_at->format('d M Y H:i') : '' }}
+                </p>
+            </div>
+            @if(isset($computedRank) && $computedRank)
+                @php
+                    $quota = $application->scholarship->quota;
+                    $inQuota = $quota === null || $computedRank <= $quota;
+                @endphp
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border {{ $inQuota ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200' }}">
+                    Peringkat #{{ $computedRank }} {{ $totalRanked ? 'dari '.$totalRanked : '' }}
+                    @if($quota !== null)
+                        · {{ $inQuota ? 'Masuk Kuota ('.$quota.')' : 'Di Luar Kuota ('.$quota.')' }}
+                    @endif
+                </span>
+            @endif
+        </div>
+        @php
+            $wAcad = $application->academic_weight ?? 40;
+            $wAch = $application->achievement_weight ?? 30;
+            $wMot = $application->motivation_weight ?? 30;
+        @endphp
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="rounded-xl bg-slate-50 border border-slate-100 p-4">
+                <p class="text-[11px] font-semibold text-slate-400 uppercase">Akademik ({{ $wAcad }}%)</p>
+                <p class="text-xl font-extrabold text-slate-800 mt-1">{{ number_format((float) $application->academic_score, 2) }}</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-100 p-4">
+                <p class="text-[11px] font-semibold text-slate-400 uppercase">Prestasi ({{ $wAch }}%)</p>
+                <p class="text-xl font-extrabold text-slate-800 mt-1">{{ number_format((float) $application->achievement_score, 2) }}</p>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-100 p-4">
+                <p class="text-[11px] font-semibold text-slate-400 uppercase">Motivation ({{ $wMot }}%)</p>
+                <p class="text-xl font-extrabold text-slate-800 mt-1">{{ number_format((float) $application->motivation_score, 2) }}</p>
+            </div>
+            <div class="rounded-xl bg-blue-50 border border-blue-200 p-4">
+                <p class="text-[11px] font-bold text-blue-600 uppercase">Skor Akhir</p>
+                <p class="text-2xl font-extrabold text-blue-700 mt-1">{{ number_format((float) $application->final_score, 2) }}</p>
+            </div>
+        </div>
+        <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
+            <p class="text-xs font-bold text-slate-700">Catatan Umpan Balik Tim Penilai</p>
+            <p class="text-sm text-slate-600 mt-1 whitespace-pre-line">{{ $application->reviewer_notes ?: 'Tidak ada catatan tambahan.' }}</p>
+        </div>
+    </div>
+    @endif
+
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div class="bg-white border border-slate-200 rounded-2xl p-6">
             <h2 class="font-bold text-slate-800 mb-2">Catatan Dosen PA</h2>
@@ -191,6 +292,104 @@
             <p class="text-sm text-slate-600 whitespace-pre-line">{{ $application->admin_notes ?: 'Belum ada catatan.' }}</p>
         </div>
     </div>
+
+    @if(auth()->user()->role === 'tim_penilai' && $application->status === 'verified_by_dosen')
+    @php
+        $autoAcademicScore = \App\Models\ScholarshipApplication::calculateAcademicScore((float) $application->gpa_score);
+        $wAcad = (int) ($application->scholarship->academic_weight ?? 40);
+        $wAch = (int) ($application->scholarship->achievement_weight ?? 30);
+        $wMot = (int) ($application->scholarship->motivation_weight ?? 30);
+    @endphp
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+                <h2 class="font-bold text-slate-800">Form Penilaian Berbobot Tim Penilai</h2>
+                <p class="text-sm text-slate-500 mt-1">Skor Akademik dihitung otomatis dari IPK. Input nilai Prestasi &amp; Keaktifan serta Motivation Letter pada skala 0–100.</p>
+            </div>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+                Bobot Beasiswa (Admin): {{ $wAcad }}% · {{ $wAch }}% · {{ $wMot }}%
+            </span>
+        </div>
+
+        <form action="{{ route('penilaian.store', $application) }}" method="POST" class="space-y-5">
+            @csrf
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+                    <label class="block text-xs font-semibold text-slate-500">Skor Akademik ({{ $wAcad }}%)</label>
+                    <p class="text-2xl font-extrabold text-slate-800 mt-1" id="calc-academic"
+                       data-val="{{ $autoAcademicScore }}"
+                       data-w-acad="{{ $wAcad }}"
+                       data-w-ach="{{ $wAch }}"
+                       data-w-mot="{{ $wMot }}">{{ number_format($autoAcademicScore, 2) }}</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">({{ number_format((float) $application->gpa_score, 2) }} / 4.00) × 100</p>
+                </div>
+
+                <div>
+                    <label for="achievement_score" class="block text-xs font-semibold text-slate-700 mb-1.5">Skor Prestasi ({{ $wAch }}%) <span class="text-rose-500">*</span></label>
+                    <input id="achievement_score" name="achievement_score" type="number" min="0" max="100" step="0.01" required
+                           value="{{ old('achievement_score', $application->achievement_file ? '' : '0') }}"
+                           class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:border-blue-500 focus:ring-blue-500">
+                    <p class="text-[11px] text-slate-400 mt-1">{{ $application->achievement_file ? 'Rentang 0–100.' : 'Tidak ada berkas prestasi; dapat diberi 0.' }}</p>
+                    @error('achievement_score') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label for="motivation_score" class="block text-xs font-semibold text-slate-700 mb-1.5">Skor Motivation ({{ $wMot }}%) <span class="text-rose-500">*</span></label>
+                    <input id="motivation_score" name="motivation_score" type="number" min="0" max="100" step="0.01" required
+                           value="{{ old('motivation_score') }}"
+                           class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:border-blue-500 focus:ring-blue-500">
+                    <p class="text-[11px] text-slate-400 mt-1">Rentang 0–100.</p>
+                    @error('motivation_score') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="rounded-xl bg-blue-50 border border-blue-200 p-4">
+                    <label class="block text-xs font-bold text-blue-700">Estimasi Skor Akhir</label>
+                    <p class="text-2xl font-extrabold text-blue-700 mt-1" id="calc-final">{{ number_format($autoAcademicScore * ($wAcad / 100), 2) }}</p>
+                    <p class="text-[11px] text-blue-600 mt-0.5">{{ $wAcad }}% + {{ $wAch }}% + {{ $wMot }}%</p>
+                </div>
+            </div>
+
+            <div>
+                <label for="reviewer_notes" class="block text-sm font-semibold text-slate-700 mb-2">Catatan Umpan Balik Tim Penilai</label>
+                <textarea id="reviewer_notes" name="reviewer_notes" rows="4"
+                          class="w-full border border-slate-200 rounded-xl p-4 text-sm focus:border-blue-500 focus:ring-blue-500"
+                          placeholder="Tuliskan umpan balik objektif terhadap prestasi dan motivation letter pendaftar...">{{ old('reviewer_notes') }}</textarea>
+                @error('reviewer_notes') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="flex justify-end">
+                <button type="submit" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition-colors">
+                    Simpan Penilaian &amp; Teruskan ke Admin
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const acadEl = document.getElementById('calc-academic');
+            const academic = parseFloat(acadEl?.dataset.val || '0');
+            const wAcad = parseInt(acadEl?.dataset.wAcad || '40', 10) / 100;
+            const wAch = parseInt(acadEl?.dataset.wAch || '30', 10) / 100;
+            const wMot = parseInt(acadEl?.dataset.wMot || '30', 10) / 100;
+            const achInput = document.getElementById('achievement_score');
+            const motInput = document.getElementById('motivation_score');
+            const finalEl = document.getElementById('calc-final');
+
+            function recalc() {
+                const ach = Math.min(100, Math.max(0, parseFloat(achInput?.value || '0') || 0));
+                const mot = Math.min(100, Math.max(0, parseFloat(motInput?.value || '0') || 0));
+                const totalScore = (academic * wAcad) + (ach * wAch) + (mot * wMot);
+                if (finalEl) finalEl.textContent = totalScore.toFixed(2);
+            }
+
+            achInput?.addEventListener('input', recalc);
+            motInput?.addEventListener('input', recalc);
+            recalc();
+        });
+    </script>
+    @endif
 
     @if(auth()->user()->role === 'dosen_pa' && $application->status === 'pending')
 
@@ -241,19 +440,21 @@
 
     @endif
 
-    @if(auth()->user()->role == 'admin' && in_array($application->status, ['verified_by_dosen', 'loa_submitted'], true))
+    @if(auth()->user()->role == 'admin' && in_array($application->status, ['assessed_by_reviewer', 'loa_submitted'], true))
 
     <div class="bg-white border border-slate-200 rounded-2xl p-6">
 
-        <h2 class="font-bold text-slate-800 mb-2">{{ $application->status === 'verified_by_dosen' ? 'Verifikasi Rekomendasi Admin' : 'Konfirmasi LoA/SK' }}</h2>
+        <h2 class="font-bold text-slate-800 mb-2">{{ $application->status === 'assessed_by_reviewer' ? 'Penetapan Kelolosan & Surat Rekomendasi Admin' : 'Konfirmasi LoA/SK' }}</h2>
 
         <p class="text-sm text-slate-500 mb-5">
-            {{ $application->status === 'verified_by_dosen' ? 'Unggah surat rekomendasi dan simpan keputusan verifikasi.' : 'Periksa bukti kelolosan resmi sebelum menetapkan mahasiswa sebagai Awardee.' }}
+            {{ $application->status === 'assessed_by_reviewer' ? 'Unggah surat rekomendasi bagi pendaftar yang lolos kuota atau tetapkan tidak lolos kuota.' : 'Periksa bukti kelolosan resmi sebelum menetapkan mahasiswa sebagai Awardee.' }}
         </p>
 
-        @if($application->status === 'verified_by_dosen')
+        @if($application->status === 'assessed_by_reviewer')
             <div class="mb-5 p-4 bg-blue-50 border border-blue-100 rounded-xl">
-                <p class="text-sm text-blue-700">Berkas mahasiswa telah melewati verifikasi awal oleh Dosen PA.</p>
+                <p class="text-sm text-blue-700">
+                    Berkas telah diverifikasi Dosen PA dan dinilai oleh Tim Penilai (Skor Akhir: <strong>{{ number_format((float) $application->final_score, 2) }}</strong>{{ isset($computedRank) && $computedRank ? ' · Peringkat #'.$computedRank : '' }}).
+                </p>
             </div>
         @endif
 
@@ -262,7 +463,7 @@
 
             @csrf
 
-            @if($application->status === 'verified_by_dosen')
+            @if($application->status === 'assessed_by_reviewer')
                 <div>
                     <label class="block text-sm font-semibold text-slate-700 mb-2">Surat Rekomendasi (PDF)</label>
                     <input type="file" name="recommendation_letter_file" accept=".pdf,application/pdf" required class="block w-full text-sm text-slate-600">
@@ -313,7 +514,7 @@
 
                 <button name="decision" value="approve"
                         class="px-6 py-3 bg-emerald-600 text-white rounded-xl text-sm font-semibold">
-                    {{ $application->status === 'verified_by_dosen' ? 'Setujui Pengajuan' : 'Tetapkan Awardee' }}
+                    {{ $application->status === 'assessed_by_reviewer' ? 'Setujui & Terbitkan Rekomendasi' : 'Tetapkan Awardee' }}
                 </button>
 
             </div>

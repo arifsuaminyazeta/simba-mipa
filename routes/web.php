@@ -18,6 +18,7 @@ Route::get('/dashboard', function (Request $request) {
     return match ($request->user()->role) {
         'admin' => redirect()->route('dashboard.admin'),
         'dosen_pa' => redirect()->route('dashboard.dosen'),
+        'tim_penilai' => redirect()->route('dashboard.penilai'),
         default => redirect()->route('dashboard.mahasiswa'),
     };
 })->middleware('auth')->name('dashboard');
@@ -33,6 +34,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('dashboard')->name('dashboard.')->group(function () {
         Route::get('/admin', [DashboardController::class, 'admin'])->middleware('role:admin')->name('admin');
         Route::get('/dosen', [DashboardController::class, 'dosen'])->middleware('role:dosen_pa')->name('dosen');
+        Route::get('/penilai', [DashboardController::class, 'penilai'])->middleware('role:tim_penilai')->name('penilai');
         Route::get('/mahasiswa', [DashboardController::class, 'mahasiswa'])->middleware('role:mahasiswa')->name('mahasiswa');
     });
 
@@ -88,10 +90,18 @@ Route::prefix('pendaftaran')->middleware(['auth', 'role:mahasiswa'])->name('pend
 Route::prefix('verifikasi')->middleware('auth')->name('verifikasi.')->group(function () {
     Route::get('/awal', [ScholarshipApplicationController::class, 'dosenIndex'])->middleware('role:dosen_pa')->name('awal');
     Route::get('/akhir', [ScholarshipApplicationController::class, 'adminIndex'])->middleware('role:admin')->name('akhir');
+    Route::get('/peringkat', [ScholarshipApplicationController::class, 'adminRankings'])->middleware('role:admin')->name('peringkat');
     Route::get('/detail/{application}', [ScholarshipApplicationController::class, 'show'])->name('detail');
     Route::post('/{application}/dosen', [ScholarshipApplicationController::class, 'verifyByDosen'])->middleware('role:dosen_pa')->name('dosen');
     Route::post('/{application}/admin', [ScholarshipApplicationController::class, 'verifyByAdmin'])->middleware('role:admin')->name('admin');
+    Route::post('/beasiswa/{scholarship}/finalize-quota', [ScholarshipApplicationController::class, 'finalizeQuota'])->middleware('role:admin')->name('quota.finalize');
     Route::patch('/{application}/recommendation', [ScholarshipApplicationController::class, 'replaceRecommendation'])->middleware('role:admin')->name('recommendation.replace');
+});
+
+Route::prefix('penilaian')->middleware(['auth', 'role:tim_penilai'])->name('penilaian.')->group(function () {
+    Route::get('/', [ScholarshipApplicationController::class, 'reviewerIndex'])->name('index');
+    Route::get('/{application}', [ScholarshipApplicationController::class, 'show'])->name('detail');
+    Route::post('/{application}', [ScholarshipApplicationController::class, 'assessByReviewer'])->name('store');
 });
 
 Route::prefix('akademik')->middleware('auth')->name('akademik.')->group(function () {

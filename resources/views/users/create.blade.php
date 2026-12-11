@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $lecturer ? 'Edit Akun Dosen PA' : 'Tambah Dosen PA')
+@section('title', $lecturer ? ($lecturer->role === 'tim_penilai' ? 'Edit Akun Tim Penilai' : 'Edit Akun Dosen PA') : 'Tambah Akun Staf')
 
 @section('content')
 <div class="space-y-6 max-w-4xl">
@@ -9,8 +9,8 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
             Kembali ke manajemen pengguna
         </a>
-        <h1 class="text-2xl font-bold text-slate-800 tracking-tight">{{ $lecturer ? 'Edit Akun Dosen PA' : 'Tambah Dosen PA' }}</h1>
-        <p class="text-xs text-slate-500 mt-1">Isi informasi akun dosen untuk digunakan pada portal SIMBA-MIPA.</p>
+        <h1 class="text-2xl font-bold text-slate-800 tracking-tight">{{ $lecturer ? ($lecturer->role === 'tim_penilai' ? 'Edit Akun Tim Penilai' : 'Edit Akun Dosen PA') : 'Tambah Akun Dosen PA / Tim Penilai' }}</h1>
+        <p class="text-xs text-slate-500 mt-1">Isi informasi akun untuk digunakan pada portal SIMBA-MIPA.</p>
     </div>
 
     @if($errors->any())
@@ -26,6 +26,16 @@
         @endif
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            @if(! $lecturer)
+                <div class="sm:col-span-2">
+                    <label for="role" class="block text-xs font-semibold text-slate-700 mb-1.5">Peran Akun <span class="text-rose-500">*</span></label>
+                    <select id="role" name="role" required class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500 @error('role') border-rose-400 @enderror">
+                        <option value="dosen_pa" @selected(old('role', 'dosen_pa') === 'dosen_pa')>Dosen Pembimbing Akademik (Dosen PA)</option>
+                        <option value="tim_penilai" @selected(old('role') === 'tim_penilai')>Tim Penilai Seleksi Beasiswa</option>
+                    </select>
+                    @error('role') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                </div>
+            @endif
             <div class="sm:col-span-2">
                 <label for="name" class="block text-xs font-semibold text-slate-700 mb-1.5">Nama lengkap <span class="text-rose-500">*</span></label>
                 <input id="name" name="name" type="text" required maxlength="255" value="{{ old('name', $lecturer?->name) }}" autocomplete="name" class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500 @error('name') border-rose-400 @enderror">

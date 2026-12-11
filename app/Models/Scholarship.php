@@ -17,6 +17,9 @@ class Scholarship extends Model
         'open_date',
         'close_date',
         'duration_months',
+        'academic_weight',
+        'achievement_weight',
+        'motivation_weight',
         'status',
     ];
 
@@ -26,6 +29,9 @@ class Scholarship extends Model
         'min_gpa' => 'decimal:2',
         'quota' => 'integer',
         'duration_months' => 'integer',
+        'academic_weight' => 'integer',
+        'achievement_weight' => 'integer',
+        'motivation_weight' => 'integer',
     ];
 
     public function applications(): HasMany

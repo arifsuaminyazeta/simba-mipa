@@ -79,6 +79,37 @@
                         <label class="mb-1.5 block text-xs font-semibold text-slate-700">Deskripsi</label>
                         <textarea name="description" rows="3" class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500">{{ old('form_mode') === 'create' ? old('description') : '' }}</textarea>
                     </div>
+                    <div class="md:col-span-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5" data-weight-group>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-xs font-bold text-slate-700">Bobot Penilaian Tim Penilai (%)</p>
+                            <div class="flex items-center gap-2">
+                                <span data-weight-badge class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    Total: 100% ✓
+                                </span>
+                                <button type="button" data-weight-reset class="hidden px-2 py-0.5 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-600 hover:bg-slate-100">
+                                    Kembalikan Awal
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="mb-1 block text-[11px] font-semibold text-slate-600">Akademik (%)</label>
+                                <input type="number" name="academic_weight" data-initial-weight="40" value="{{ old('form_mode') === 'create' ? old('academic_weight', 40) : 40 }}" min="0" max="100" step="1" required class="w-full rounded-xl border-slate-200 bg-white text-sm font-semibold focus:border-blue-500 focus:ring-blue-500 js-weight-input">
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-[11px] font-semibold text-slate-600">Prestasi (%)</label>
+                                <input type="number" name="achievement_weight" data-initial-weight="30" value="{{ old('form_mode') === 'create' ? old('achievement_weight', 30) : 30 }}" min="0" max="100" step="1" required class="w-full rounded-xl border-slate-200 bg-white text-sm font-semibold focus:border-blue-500 focus:ring-blue-500 js-weight-input">
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-[11px] font-semibold text-slate-600">Motivation (%)</label>
+                                <input type="number" name="motivation_weight" data-initial-weight="30" value="{{ old('form_mode') === 'create' ? old('motivation_weight', 30) : 30 }}" min="0" max="100" step="1" required class="w-full rounded-xl border-slate-200 bg-white text-sm font-semibold focus:border-blue-500 focus:ring-blue-500 js-weight-input">
+                            </div>
+                        </div>
+                        <p data-weight-error class="hidden text-[11px] font-semibold text-rose-600"></p>
+                        @if(old('form_mode') === 'create')
+                            @error('academic_weight') <p class="text-[11px] font-semibold text-rose-600">{{ $message }}</p> @enderror
+                        @endif
+                    </div>
                     <div>
                         <label class="mb-1.5 block text-xs font-semibold text-slate-700">Status</label>
                         <select name="status" class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500">
@@ -93,7 +124,7 @@
                 @endif
                 <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
                     <button type="button" onclick="document.getElementById('scholarship-create-modal').close()" class="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Batal</button>
-                    <button type="submit" class="rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">Simpan Beasiswa</button>
+                    <button type="submit" class="rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed">Simpan Beasiswa</button>
                 </div>
             </form>
         </div>
@@ -321,11 +352,42 @@
                                     <div><label class="mb-1 block text-xs font-semibold text-slate-700">Durasi Beasiswa (bulan) <span class="text-rose-500">*</span></label><input type="number" name="duration_months" value="{{ old('form_mode') === 'edit-'.$item->id ? old('duration_months') : $item->duration_months }}" min="1" max="65535" step="1" placeholder="Contoh: 12" required class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500"></div>
                                     <div class="md:col-span-2"><label class="mb-1 block text-xs font-semibold text-slate-700">URL Pendaftaran <span class="text-rose-500">*</span></label><input type="url" name="registration_url" value="{{ old('form_mode') === 'edit-'.$item->id ? old('registration_url') : $item->registration_url }}" required class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500"></div>
                                     <div class="md:col-span-2"><label class="mb-1 block text-xs font-semibold text-slate-700">Deskripsi</label><textarea name="description" rows="3" class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500">{{ old('form_mode') === 'edit-'.$item->id ? old('description') : $item->description }}</textarea></div>
+                                    <div class="md:col-span-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5" data-weight-group>
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <p class="text-xs font-bold text-slate-700">Bobot Penilaian Tim Penilai (%)</p>
+                                            <div class="flex items-center gap-2">
+                                                <span data-weight-badge class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                    Total: 100% ✓
+                                                </span>
+                                                <button type="button" data-weight-reset class="hidden px-2 py-0.5 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-600 hover:bg-slate-100">
+                                                    Kembalikan Awal
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="grid grid-cols-3 gap-2.5">
+                                            <div>
+                                                <label class="mb-1 block text-[11px] font-semibold text-slate-600">Akademik (%)</label>
+                                                <input type="number" name="academic_weight" data-initial-weight="{{ $item->academic_weight ?? 40 }}" value="{{ old('form_mode') === 'edit-'.$item->id ? old('academic_weight', $item->academic_weight ?? 40) : ($item->academic_weight ?? 40) }}" min="0" max="100" step="1" required class="w-full rounded-xl border-slate-200 bg-white text-sm font-semibold focus:border-blue-500 focus:ring-blue-500 js-weight-input">
+                                            </div>
+                                            <div>
+                                                <label class="mb-1 block text-[11px] font-semibold text-slate-600">Prestasi (%)</label>
+                                                <input type="number" name="achievement_weight" data-initial-weight="{{ $item->achievement_weight ?? 30 }}" value="{{ old('form_mode') === 'edit-'.$item->id ? old('achievement_weight', $item->achievement_weight ?? 30) : ($item->achievement_weight ?? 30) }}" min="0" max="100" step="1" required class="w-full rounded-xl border-slate-200 bg-white text-sm font-semibold focus:border-blue-500 focus:ring-blue-500 js-weight-input">
+                                            </div>
+                                            <div>
+                                                <label class="mb-1 block text-[11px] font-semibold text-slate-600">Motivation (%)</label>
+                                                <input type="number" name="motivation_weight" data-initial-weight="{{ $item->motivation_weight ?? 30 }}" value="{{ old('form_mode') === 'edit-'.$item->id ? old('motivation_weight', $item->motivation_weight ?? 30) : ($item->motivation_weight ?? 30) }}" min="0" max="100" step="1" required class="w-full rounded-xl border-slate-200 bg-white text-sm font-semibold focus:border-blue-500 focus:ring-blue-500 js-weight-input">
+                                            </div>
+                                        </div>
+                                        <p data-weight-error class="hidden text-[11px] font-semibold text-rose-600"></p>
+                                        @if(old('form_mode') === 'edit-'.$item->id)
+                                            @error('academic_weight') <p class="text-[11px] font-semibold text-rose-600">{{ $message }}</p> @enderror
+                                        @endif
+                                    </div>
                                     <div><label class="mb-1 block text-xs font-semibold text-slate-700">Status</label><select name="status" class="w-full rounded-xl border-slate-200 text-sm focus:border-blue-500 focus:ring-blue-500"><option value="open" @selected((old('form_mode') === 'edit-'.$item->id ? old('status') : $item->status) === 'open')>Dibuka</option><option value="closed" @selected((old('form_mode') === 'edit-'.$item->id ? old('status') : $item->status) === 'closed')>Ditutup</option></select></div>
                                 </div>
                                 <div class="admin-modal-footer flex flex-col-reverse gap-2 sm:flex-row sm:justify-end" style="margin: 0; padding: 14px 24px 16px;">
                                     <button type="button" onclick="document.getElementById('scholarship-edit-modal-{{ $item->id }}').close()" class="rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">Batal</button>
-                                    <button type="submit" class="rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">Simpan Perubahan</button>
+                                    <button type="submit" class="rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed">Simpan Perubahan</button>
                                 </div>
                             </form>
                         </div>
@@ -351,4 +413,94 @@
     </section>
 
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-weight-group]').forEach(function (group) {
+        const inputs = group.querySelectorAll('.js-weight-input');
+        const badge = group.querySelector('[data-weight-badge]');
+        const errorEl = group.querySelector('[data-weight-error]');
+        const resetBtn = group.querySelector('[data-weight-reset]');
+        const form = group.closest('form');
+        const dialog = group.closest('dialog');
+        const submitBtn = form?.querySelector('button[type="submit"]');
+
+        function revertWeights(noticeText) {
+            inputs.forEach(function (el) {
+                el.value = el.dataset.initialWeight ?? '0';
+            });
+            validateWeights();
+            if (errorEl && noticeText) {
+                errorEl.textContent = noticeText;
+                errorEl.classList.remove('hidden');
+            }
+        }
+
+        function validateWeights() {
+            let sum = 0;
+            inputs.forEach(function (el) {
+                let val = parseInt(el.value || '0', 10);
+                if (isNaN(val) || val < 0) { val = 0; el.value = '0'; }
+                if (val > 100) { val = 100; el.value = '100'; }
+                sum += val;
+            });
+
+            const valid = sum === 100;
+
+            if (badge) {
+                if (valid) {
+                    badge.textContent = 'Total: 100% ✓';
+                    badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                } else {
+                    const diffText = sum < 100 ? `Kurang ${100 - sum}%` : `Lebih ${sum - 100}%`;
+                    badge.textContent = `Total: ${sum}% (${diffText})`;
+                    badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200';
+                }
+            }
+
+            if (resetBtn) {
+                resetBtn.classList.toggle('hidden', valid);
+            }
+
+            if (errorEl) {
+                if (valid) {
+                    errorEl.textContent = '';
+                    errorEl.classList.add('hidden');
+                } else {
+                    const diffText = sum < 100 ? `kurang ${100 - sum}%` : `lebih ${sum - 100}%`;
+                    errorEl.textContent = `Total bobot harus tepat 100%, tidak boleh kurang atau lebih (saat ini ${sum}%, ${diffText}). Tombol simpan dikunci sampai total 100%.`;
+                    errorEl.classList.remove('hidden');
+                }
+            }
+
+            if (submitBtn) {
+                submitBtn.disabled = !valid;
+            }
+
+            return valid;
+        }
+
+        inputs.forEach((el) => el.addEventListener('input', validateWeights));
+        resetBtn?.addEventListener('click', () => revertWeights(''));
+        dialog?.addEventListener('close', function () {
+            if (!validateWeights()) {
+                revertWeights('');
+            }
+        });
+        form?.addEventListener('submit', function (e) {
+            if (!validateWeights()) {
+                e.preventDefault();
+                revertWeights('Total bobot tidak tepat 100%, sehingga bobot dikembalikan ke nilai awal (100%). Sesuaikan hingga total tepat 100% agar dapat disimpan.');
+            }
+        });
+        validateWeights();
+    });
+
+    @if($errors->any() && old('form_mode') === 'create')
+        document.getElementById('scholarship-create-modal')?.showModal();
+    @elseif($errors->any() && old('form_mode') && str_starts_with(old('form_mode'), 'edit-'))
+        document.getElementById('scholarship-edit-modal-{{ str_replace('edit-', '', old('form_mode')) }}')?.showModal();
+    @endif
+});
+</script>
 @endsection

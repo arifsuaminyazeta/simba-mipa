@@ -56,7 +56,7 @@
 
             <div class="flex items-center gap-2 sm:gap-3 shrink-0">
                 @auth
-                    <a href="{{ route(auth()->user()->role === 'admin' ? 'dashboard.admin' : (auth()->user()->role === 'dosen_pa' ? 'dashboard.dosen' : 'dashboard.mahasiswa')) }}" class="inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shadow-xs transition-all">
+                    <a href="{{ route(auth()->user()->role === 'admin' ? 'dashboard.admin' : (auth()->user()->role === 'dosen_pa' ? 'dashboard.dosen' : (auth()->user()->role === 'tim_penilai' ? 'dashboard.penilai' : 'dashboard.mahasiswa'))) }}" class="inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shadow-xs transition-all">
                         <span>Dashboard</span>
                         <svg class="w-3.5 h-3.5 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>

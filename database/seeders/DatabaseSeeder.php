@@ -65,6 +65,23 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        $penilai = User::updateOrCreate(
+            ['email' => 'penilai@simba.test'],
+            [
+                'name' => 'Dr. Andi Wijaya, M.Sc',
+                'password' => 'password',
+                'role' => 'tim_penilai',
+                'nim_nip' => '198203032008011004',
+                'major' => 'Kimia',
+                'academic_status' => 'aktif',
+                'is_awardee' => false,
+                'is_active' => true,
+                'phone' => '081270000004',
+                'avatar' => null,
+                'email_verified_at' => now(),
+            ]
+        );
+
         $students = [
             [
                 'name' => 'M. Surya Gymnastyar',
@@ -220,7 +237,7 @@ class DatabaseSeeder extends Seeder
         foreach ($scholarshipData as $data) {
             $scholarships[$data['name']] = Scholarship::updateOrCreate(
                 ['name' => $data['name']],
-                $data
+                array_merge(['duration_months' => 12], $data)
             );
         }
 
@@ -264,6 +281,23 @@ class DatabaseSeeder extends Seeder
                 'acceptance_proof_file' => null,
                 'dosen_notes' => 'Dokumen valid dan direkomendasikan.',
                 'admin_notes' => 'Kuota rekomendasi jurusan untuk periode ini sudah terpenuhi.',
+            ],
+            [
+                'email' => 'arif@simba.test',
+                'scholarship' => 'Beasiswa Bantuan Pendidikan Kebanksentralan 2026',
+                'gpa' => 3.76,
+                'status' => 'assessed_by_reviewer',
+                'recommendation_letter_file' => null,
+                'acceptance_proof_file' => null,
+                'dosen_notes' => 'KHS dan surat pernyataan valid.',
+                'admin_notes' => null,
+                'academic_score' => 94.00,
+                'achievement_score' => 85.00,
+                'motivation_score' => 88.00,
+                'final_score' => 89.50,
+                'reviewer_notes' => 'Prestasi tingkat nasional sangat baik dan motivation letter terstruktur.',
+                'reviewed_by' => $penilai->id,
+                'reviewed_at' => now(),
             ],
             [
                 'email' => 'surya@simba.test',
@@ -319,10 +353,20 @@ class DatabaseSeeder extends Seeder
                 [
                     'gpa_score' => $item['gpa'],
                     'document_file' => 'documents/contoh-berkas.pdf',
+                    'statement_file' => 'documents/contoh-pernyataan.pdf',
+                    'achievement_file' => 'documents/contoh-prestasi.pdf',
+                    'motivation_letter_file' => 'documents/contoh-motivation.pdf',
                     'recommendation_letter_file' => $item['recommendation_letter_file'],
                     'acceptance_proof_file' => $item['acceptance_proof_file'],
                     'status' => $item['status'],
                     'dosen_notes' => $item['dosen_notes'],
+                    'academic_score' => $item['academic_score'] ?? null,
+                    'achievement_score' => $item['achievement_score'] ?? null,
+                    'motivation_score' => $item['motivation_score'] ?? null,
+                    'final_score' => $item['final_score'] ?? null,
+                    'reviewer_notes' => $item['reviewer_notes'] ?? null,
+                    'reviewed_by' => $item['reviewed_by'] ?? null,
+                    'reviewed_at' => $item['reviewed_at'] ?? null,
                     'admin_notes' => $item['admin_notes'],
                 ]
             );

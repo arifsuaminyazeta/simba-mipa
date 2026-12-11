@@ -102,6 +102,39 @@
                 @error('duration_months') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
             </div>
 
+            <div class="md:col-span-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3" data-weight-group>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <p class="text-xs font-bold text-slate-800">Bobot Penilaian Tim Penilai (%)</p>
+                        <p class="text-[11px] text-slate-500">Tentukan persentase komponen penilaian untuk beasiswa ini. Total harus tepat 100%.</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span data-weight-badge class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Total: 100% ✓
+                        </span>
+                        <button type="button" data-weight-reset class="hidden px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-600 hover:bg-slate-100">
+                            Kembalikan Awal
+                        </button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label for="academic_weight" class="mb-1 block text-[11px] font-semibold text-slate-600">Akademik / IPK (%)</label>
+                        <input id="academic_weight" type="number" name="academic_weight" data-initial-weight="40" value="{{ old('academic_weight', 40) }}" min="0" max="100" step="1" required class="w-full rounded-xl border-slate-200 bg-white text-sm font-semibold focus:border-blue-500 focus:ring-blue-500 js-weight-input">
+                    </div>
+                    <div>
+                        <label for="achievement_weight" class="mb-1 block text-[11px] font-semibold text-slate-600">Prestasi &amp; Keaktifan (%)</label>
+                        <input id="achievement_weight" type="number" name="achievement_weight" data-initial-weight="30" value="{{ old('achievement_weight', 30) }}" min="0" max="100" step="1" required class="w-full rounded-xl border-slate-200 bg-white text-sm font-semibold focus:border-blue-500 focus:ring-blue-500 js-weight-input">
+                    </div>
+                    <div>
+                        <label for="motivation_weight" class="mb-1 block text-[11px] font-semibold text-slate-600">Motivation Letter (%)</label>
+                        <input id="motivation_weight" type="number" name="motivation_weight" data-initial-weight="30" value="{{ old('motivation_weight', 30) }}" min="0" max="100" step="1" required class="w-full rounded-xl border-slate-200 bg-white text-sm font-semibold focus:border-blue-500 focus:ring-blue-500 js-weight-input">
+                    </div>
+                </div>
+                <p data-weight-error class="hidden text-xs font-semibold text-rose-600"></p>
+                @error('academic_weight') <p class="text-xs font-semibold text-rose-600">{{ $message }}</p> @enderror
+            </div>
+
             <div class="md:col-span-2">
                 <label for="status" class="mb-1.5 block text-xs font-semibold text-slate-700">Status Beasiswa</label>
                 <select id="status" name="status"
@@ -130,4 +163,61 @@
 
     </form>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const group = document.querySelector('[data-weight-group]');
+    if (!group) return;
+    const inputs = group.querySelectorAll('.js-weight-input');
+    const badge = group.querySelector('[data-weight-badge]');
+    const errorEl = group.querySelector('[data-weight-error]');
+    const resetBtn = group.querySelector('[data-weight-reset]');
+    const form = group.closest('form');
+    const submitBtn = form?.querySelector('button[type="submit"]');
+    function revertWeights(noticeText) {
+        inputs.forEach((el) => { el.value = el.dataset.initialWeight ?? '0'; });
+        updateTotal();
+        if (errorEl && noticeText) {
+            errorEl.textContent = noticeText;
+            errorEl.classList.remove('hidden');
+        }
+    }
+    function updateTotal() {
+        let sum = 0;
+        inputs.forEach((el) => {
+            let val = parseInt(el.value || '0', 10);
+            if (isNaN(val) || val < 0) { val = 0; el.value = '0'; }
+            if (val > 100) { val = 100; el.value = '100'; }
+            sum += val;
+        });
+        const valid = sum === 100;
+        if (badge) {
+            const diffText = sum < 100 ? `Kurang ${100 - sum}%` : `Lebih ${sum - 100}%`;
+            badge.textContent = valid ? 'Total: 100% ✓' : `Total: ${sum}% (${diffText}, harus tepat 100%)`;
+            badge.className = valid
+                ? 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0'
+                : 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0';
+        }
+        if (resetBtn) resetBtn.classList.toggle('hidden', valid);
+        if (errorEl) {
+            if (valid) { errorEl.textContent = ''; errorEl.classList.add('hidden'); }
+            else {
+                const diffText = sum < 100 ? `kurang ${100 - sum}%` : `lebih ${sum - 100}%`;
+                errorEl.textContent = `Total bobot harus tepat 100%, tidak boleh kurang atau lebih (saat ini ${sum}%, ${diffText}).`;
+                errorEl.classList.remove('hidden');
+            }
+        }
+        if (submitBtn) submitBtn.disabled = !valid;
+        return valid;
+    }
+    inputs.forEach((el) => el.addEventListener('input', updateTotal));
+    resetBtn?.addEventListener('click', () => revertWeights(''));
+    form?.addEventListener('submit', function (e) {
+        if (!updateTotal()) {
+            e.preventDefault();
+            revertWeights('Total bobot tidak tepat 100%, sehingga bobot dikembalikan ke nilai awal (100%). Sesuaikan hingga total tepat 100% agar dapat disimpan.');
+        }
+    });
+    updateTotal();
+});
+</script>
 @endsection

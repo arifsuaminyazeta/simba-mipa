@@ -162,11 +162,11 @@
                                 <span class="font-bold text-slate-700">{{ number_format($scholarship->min_gpa, 2) }}</span>
                             </div>
                             <div class="flex justify-between text-[11px]">
-                                <span class="text-slate-400">Sisa Kuota:</span>
+                                <span class="text-slate-400">Kuota:</span>
                                 @if($scholarship->quota === null)
                                     <span class="font-bold text-slate-700">Tanpa batas</span>
                                 @else
-                                    <span class="font-bold text-slate-700">{{ $remainingQuota }} / {{ $scholarship->quota }}</span>
+                                    <span class="font-bold text-slate-700">{{ $scholarship->quota }} orang</span>
                                 @endif
                             </div>
                             <div class="flex justify-between text-[11px]">

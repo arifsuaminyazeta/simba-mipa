@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Scholarship;
 use App\Models\ScholarshipApplication;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -158,13 +159,42 @@ class ScholarshipController extends Controller
             'open_date' => ['required', 'date'],
             'close_date' => ['required', 'date', 'after_or_equal:open_date'],
             'duration_months' => ['required', 'integer', 'min:1', 'max:65535'],
+            'academic_weight' => ['required', 'integer', 'between:0,100'],
+            'achievement_weight' => ['required', 'integer', 'between:0,100'],
+            'motivation_weight' => ['required', 'integer', 'between:0,100'],
             'status' => ['required', Rule::in(['open', 'closed'])],
+        ], [
+            'academic_weight.required' => 'Bobot Akademik wajib diisi (0–100%).',
+            'achievement_weight.required' => 'Bobot Prestasi & Keaktifan wajib diisi (0–100%).',
+            'motivation_weight.required' => 'Bobot Motivation Letter wajib diisi (0–100%).',
         ]);
+
+        $academicWeight = (int) $validated['academic_weight'];
+        $achievementWeight = (int) $validated['achievement_weight'];
+        $motivationWeight = (int) $validated['motivation_weight'];
+        $totalWeight = $academicWeight + $achievementWeight + $motivationWeight;
+
+        if ($totalWeight !== 100) {
+            $detail = $totalWeight < 100
+                ? 'kurang '.(100 - $totalWeight).'%'
+                : 'lebih '.($totalWeight - 100).'%';
+
+            throw new HttpResponseException(
+                back()
+                    ->withErrors([
+                        'academic_weight' => "Total bobot penilaian harus tepat 100% dan tidak boleh kurang atau lebih (tadi {$totalWeight}%, {$detail}). Bobot dikembalikan ke nilai sebelumnya.",
+                    ])
+                    ->withInput($request->except(['academic_weight', 'achievement_weight', 'motivation_weight']))
+            );
+        }
 
         $validated['quota'] = ($validated['quota'] ?? null) !== null && $validated['quota'] !== ''
             ? (int) $validated['quota']
             : null;
         $validated['duration_months'] = (int) $validated['duration_months'];
+        $validated['academic_weight'] = $academicWeight;
+        $validated['achievement_weight'] = $achievementWeight;
+        $validated['motivation_weight'] = $motivationWeight;
 
         return $validated;
     }

@@ -60,12 +60,6 @@
                             {{ $scholarship->quota === null ? 'Tanpa batas' : $scholarship->quota . ' orang' }}
                         </span>
                     </div>
-                    <div class="flex justify-between py-2 border-b border-slate-200/70">
-                        <span class="text-slate-500">Sisa Kuota</span>
-                        <span class="font-bold text-blue-700">
-                            {{ $scholarship->quota === null ? 'Tanpa batas' : $remainingQuota . ' orang' }}
-                        </span>
-                    </div>
                     <div class="flex justify-between py-2">
                         <span class="text-slate-500">Total Pengajuan</span>
                         <span class="font-semibold text-slate-700">{{ $scholarship->applications_count ?? 0 }} pengajuan</span>

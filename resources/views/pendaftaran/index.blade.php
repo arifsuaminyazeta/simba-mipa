@@ -37,10 +37,11 @@
             $activeApplication = $applications->first();
             $statusLabels = [
                 'pending' => 'Menunggu Verifikasi Dosen PA',
-                'verified_by_dosen' => 'Menunggu Verifikasi Admin',
+                'verified_by_dosen' => 'Menunggu Penilaian Tim Penilai',
                 'rejected_by_dosen' => 'Ditolak Dosen PA',
+                'assessed_by_reviewer' => 'Sudah Dinilai · Menunggu Pemeringkatan Admin',
                 'approved_by_admin' => 'Disetujui - Unggah LoA/SK',
-                'rejected_by_admin' => 'Ditolak Admin',
+                'rejected_by_admin' => 'Tidak Lolos Kuota / Ditolak Admin',
                 'loa_submitted' => 'Menunggu Konfirmasi LoA/SK',
                 'awardee_confirmed' => 'Awardee Terkonfirmasi',
             ];
@@ -88,10 +89,11 @@
                         @php
                             $statusLabels = [
                                 'pending' => 'Menunggu Verifikasi Dosen PA',
-                                'verified_by_dosen' => 'Menunggu Verifikasi Admin',
+                                'verified_by_dosen' => 'Menunggu Penilaian Tim Penilai',
                                 'rejected_by_dosen' => 'Ditolak Dosen PA',
+                                'assessed_by_reviewer' => 'Sudah Dinilai · Menunggu Admin',
                                 'approved_by_admin' => 'Disetujui - Unggah LoA/SK',
-                                'rejected_by_admin' => 'Ditolak Admin',
+                                'rejected_by_admin' => 'Tidak Lolos Kuota / Ditolak Admin',
                                 'loa_submitted' => 'Menunggu Konfirmasi LoA/SK',
                                 'awardee_confirmed' => 'Awardee Terkonfirmasi',
                             ];

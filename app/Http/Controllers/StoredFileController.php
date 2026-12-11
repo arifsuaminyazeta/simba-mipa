@@ -14,6 +14,8 @@ class StoredFileController extends Controller
         $fields = [
             'application' => 'document_file',
             'statement' => 'statement_file',
+            'achievement' => 'achievement_file',
+            'motivation' => 'motivation_letter_file',
             'recommendation' => 'recommendation_letter_file',
             'acceptance' => 'acceptance_proof_file',
         ];
@@ -21,10 +23,20 @@ class StoredFileController extends Controller
         abort_unless(isset($fields[$document]), 404);
 
         $user = $request->user();
+        $reviewerAllowedStatuses = [
+            'verified_by_dosen',
+            'assessed_by_reviewer',
+            'approved_by_admin',
+            'rejected_by_admin',
+            'loa_submitted',
+            'awardee_confirmed',
+        ];
+
         $isAuthorized = match ($user->role) {
             'admin' => true,
             'mahasiswa' => (string) $application->user_id === (string) $user->getKey(),
             'dosen_pa' => (string) $application->user?->dosen_pa_id === (string) $user->getKey(),
+            'tim_penilai' => in_array($application->status, $reviewerAllowedStatuses, true),
             default => false,
         };
 

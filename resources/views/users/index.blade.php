@@ -10,10 +10,10 @@
             <h1 class="text-2xl font-bold text-slate-800 tracking-tight mt-1">Manajemen Pengguna</h1>
             <p class="text-xs text-slate-500 mt-1">Kelola akun Dosen PA, status mahasiswa, dan pemetaan mahasiswa bimbingan.</p>
         </div>
-        @if($activeTab === 'dosen_pa')
+        @if(in_array($activeTab, ['dosen_pa', 'tim_penilai'], true))
             <button type="button" onclick="document.getElementById('lecturer-create-modal').showModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                Tambah Dosen PA
+                {{ $activeTab === 'tim_penilai' ? 'Tambah Tim Penilai' : 'Tambah Dosen PA' }}
             </button>
         @endif
     </div>
@@ -32,7 +32,7 @@
         </div>
     @endif
 
-    <nav role="tablist" aria-label="Pilih jenis pengguna" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <nav role="tablist" aria-label="Pilih jenis pengguna" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <a href="{{ route('users.index', ['tab' => 'dosen_pa']) }}" role="tab" aria-selected="{{ $activeTab === 'dosen_pa' ? 'true' : 'false' }}" class="flex items-center gap-3 rounded-2xl border px-5 py-4 transition-colors {{ $activeTab === 'dosen_pa' ? 'border-blue-300 bg-blue-50 text-blue-800 shadow-xs' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-slate-50' }}">
             <span class="flex h-10 w-10 items-center justify-center rounded-xl {{ $activeTab === 'dosen_pa' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500' }}">
                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 14a4 4 0 100-8 4 4 0 000 8zm-7 6a7 7 0 0114 0M19 8v6m-3-3h6"/></svg>
@@ -40,6 +40,15 @@
             <span>
                 <span class="block text-sm font-bold">Dosen PA</span>
                 <span class="mt-0.5 block text-[11px] {{ $activeTab === 'dosen_pa' ? 'text-blue-600' : 'text-slate-400' }}">Kelola akun dan pemetaan bimbingan</span>
+            </span>
+        </a>
+        <a href="{{ route('users.index', ['tab' => 'tim_penilai']) }}" role="tab" aria-selected="{{ $activeTab === 'tim_penilai' ? 'true' : 'false' }}" class="flex items-center gap-3 rounded-2xl border px-5 py-4 transition-colors {{ $activeTab === 'tim_penilai' ? 'border-blue-300 bg-blue-50 text-blue-800 shadow-xs' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-slate-50' }}">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl {{ $activeTab === 'tim_penilai' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500' }}">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+            </span>
+            <span>
+                <span class="block text-sm font-bold">Tim Penilai</span>
+                <span class="mt-0.5 block text-[11px] {{ $activeTab === 'tim_penilai' ? 'text-blue-600' : 'text-slate-400' }}">Kelola akun reviewer seleksi beasiswa</span>
             </span>
         </a>
         <a href="{{ route('users.index', ['tab' => 'mahasiswa']) }}" role="tab" aria-selected="{{ $activeTab === 'mahasiswa' ? 'true' : 'false' }}" class="flex items-center gap-3 rounded-2xl border px-5 py-4 transition-colors {{ $activeTab === 'mahasiswa' ? 'border-blue-300 bg-blue-50 text-blue-800 shadow-xs' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-slate-50' }}">
@@ -58,7 +67,7 @@
             <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-6 py-4">
                 <div>
                     <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-600">Tambah akun</p>
-                    <h3 class="mt-0.5 text-base font-bold text-slate-800">Tambah Dosen PA</h3>
+                    <h3 class="mt-0.5 text-base font-bold text-slate-800">{{ $activeTab === 'tim_penilai' ? 'Tambah Akun Tim Penilai' : 'Tambah Dosen PA' }}</h3>
                 </div>
                 <button type="button" onclick="document.getElementById('lecturer-create-modal').close()" class="flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors" aria-label="Tutup">✕</button>
             </div>
@@ -68,6 +77,14 @@
                 <input type="hidden" name="form_mode" value="create">
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div class="sm:col-span-2">
+                        <label for="create-role" class="mb-1.5 block text-xs font-semibold text-slate-700">Peran Akun <span class="text-rose-500">*</span></label>
+                        @php $createRole = old('form_mode') === 'create' ? old('role', $activeTab === 'tim_penilai' ? 'tim_penilai' : 'dosen_pa') : ($activeTab === 'tim_penilai' ? 'tim_penilai' : 'dosen_pa'); @endphp
+                        <select id="create-role" name="role" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
+                            <option value="dosen_pa" @selected($createRole === 'dosen_pa')>Dosen Pembimbing Akademik (Dosen PA)</option>
+                            <option value="tim_penilai" @selected($createRole === 'tim_penilai')>Tim Penilai Seleksi Beasiswa</option>
+                        </select>
+                    </div>
                     <div class="sm:col-span-2">
                         <label for="create-name" class="mb-1.5 block text-xs font-semibold text-slate-700">Nama lengkap <span class="text-rose-500">*</span></label>
                         <input id="create-name" name="name" type="text" required maxlength="255" value="{{ old('form_mode') === 'create' ? old('name') : '' }}" placeholder="Contoh: Dr. John Doe, M.Sc." class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-blue-500">
@@ -122,7 +139,7 @@
 
                 <div class="admin-modal-footer flex items-center justify-end gap-3">
                     <button type="button" onclick="document.getElementById('lecturer-create-modal').close()" class="px-5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors">Batal</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 text-xs font-semibold text-white hover:bg-blue-700 transition-colors shadow-xs">Buat Akun Dosen</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 text-xs font-semibold text-white hover:bg-blue-700 transition-colors shadow-xs">Buat Akun</button>
                 </div>
             </form>
         </div>
@@ -553,6 +570,71 @@
         </div>
         @if($lecturers->hasPages())
             <div class="px-5 py-4 border-t border-slate-100">{{ $lecturers->links() }}</div>
+        @endif
+    </section>
+    @elseif($activeTab === 'tim_penilai')
+    <section class="bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between gap-3">
+            <div>
+                <h2 class="text-sm font-bold text-slate-800">Daftar Tim Penilai</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Reviewer yang bertugas menilai komponen Prestasi &amp; Keaktifan serta Motivation Letter.</p>
+            </div>
+            <span class="text-xs font-medium text-slate-500">Total {{ $reviewers->total() }} Akun</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-400 font-semibold uppercase tracking-wider text-[10px] border-b border-slate-100">
+                    <tr>
+                        <th class="px-6 py-3.5">Tim Penilai</th>
+                        <th class="px-5 py-3.5">NIP &amp; Jurusan</th>
+                        <th class="px-5 py-3.5">Status Akun</th>
+                        <th class="px-6 py-3.5 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                    @forelse($reviewers as $reviewer)
+                        <tr class="hover:bg-slate-50/60 transition-colors">
+                            <td class="px-6 py-4">
+                                <p class="font-bold text-slate-800">{{ $reviewer->name }}</p>
+                                <p class="text-[11px] text-slate-400 mt-0.5">{{ $reviewer->email }}</p>
+                            </td>
+                            <td class="px-5 py-4">
+                                <p class="font-mono text-[11px] font-semibold text-slate-700">{{ $reviewer->nim_nip ?: '-' }}</p>
+                                <span class="inline-flex mt-1 px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 border border-violet-200 text-[10px] font-semibold">{{ $reviewer->major ?: 'FMIPA' }}</span>
+                            </td>
+                            <td class="px-5 py-4">
+                                <span class="inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-bold border {{ $reviewer->is_active ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200' }}">
+                                    {{ $reviewer->is_active ? 'Aktif' : 'Nonaktif' }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center justify-end gap-2">
+                                    <a href="{{ route('users.edit', $reviewer) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 font-semibold text-[11px] hover:bg-slate-50">
+                                        Edit Akun
+                                    </a>
+                                    <form method="POST" action="{{ route('users.toggle-active', $reviewer) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border {{ $reviewer->is_active ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100' : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100' }} font-semibold text-[11px]">
+                                            {{ $reviewer->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="px-6 py-14 text-center">
+                                <p class="text-sm font-semibold text-slate-700">Belum ada akun Tim Penilai</p>
+                                <p class="text-xs text-slate-400 mt-1">Tambahkan akun Tim Penilai untuk menilai pengajuan beasiswa yang telah diverifikasi Dosen PA.</p>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if($reviewers->hasPages())
+            <div class="px-5 py-4 border-t border-slate-100">{{ $reviewers->links() }}</div>
         @endif
     </section>
     @endif

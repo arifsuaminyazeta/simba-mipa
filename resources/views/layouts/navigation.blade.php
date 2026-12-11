@@ -2,7 +2,7 @@
     $navUser = auth()->user();$navItems = collect();
 
     if ($navUser?->role === 'admin') {
-        $pendingAdmin = \App\Models\ScholarshipApplication::whereIn('status', ['verified_by_dosen', 'loa_submitted'])->count();$ewsAdmin = \App\Models\SemesterEvaluation::whereNotIn('ews_status', ['aman'])->count();
+        $pendingAdmin = \App\Models\ScholarshipApplication::whereIn('status', ['assessed_by_reviewer', 'loa_submitted'])->count();$ewsAdmin = \App\Models\SemesterEvaluation::whereNotIn('ews_status', ['aman'])->count();
 
         if ($pendingAdmin > 0) {$navItems->push([
                 'title' => $pendingAdmin.' berkas menunggu verifikasi Admin',
@@ -40,6 +40,17 @@
                 'desc' => 'Cek hasil KHS dan catatan evaluasi semester.',
                 'url' => route('akademik.monitoring'),
                 'type' => 'rose',
+            ]);
+        }
+    } elseif ($navUser?->role === 'tim_penilai') {
+        $pendingReviewer = \App\Models\ScholarshipApplication::where('status', 'verified_by_dosen')->count();
+
+        if ($pendingReviewer > 0) {
+            $navItems->push([
+                'title' => $pendingReviewer.' berkas menunggu penilaian berbobot',
+                'desc' => 'Tinjau prestasi dan motivation letter pendaftar terverifikasi Dosen PA.',
+                'url' => route('penilaian.index'),
+                'type' => 'blue',
             ]);
         }
     } elseif ($navUser?->role === 'mahasiswa') {

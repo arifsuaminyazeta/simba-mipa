@@ -372,6 +372,7 @@
 
                     $step2Done = in_array($status, [
                         'verified_by_dosen',
+                        'assessed_by_reviewer',
                         'approved_by_admin',
                         'rejected_by_admin',
                         'approved',
@@ -381,6 +382,16 @@
                     ], true);
 
                     $step3Done = in_array($status, [
+                        'assessed_by_reviewer',
+                        'approved_by_admin',
+                        'rejected_by_admin',
+                        'approved',
+                        'loa_submitted',
+                        'awardee_confirmed',
+                        'accepted',
+                    ], true);
+
+                    $step4Done = in_array($status, [
                         'approved_by_admin',
                         'approved',
                         'loa_submitted',
@@ -391,14 +402,15 @@
                     $statusPill = match ($status) {
                         'awardee_confirmed', 'accepted' => ['label' => '✓ Resmi Awardee', 'class' => 'bg-emerald-100 text-emerald-800'],
                         'loa_submitted' => ['label' => 'LoA / SK Diunggah (Menunggu Verifikasi)', 'class' => 'bg-indigo-100 text-indigo-800'],
-                        'approved_by_admin', 'approved' => ['label' => '✓ Surat Rekomendasi Disetujui', 'class' => 'bg-emerald-100 text-emerald-800'],
-                        'verified_by_dosen' => ['label' => 'Menunggu Verifikasi Admin Fakultas', 'class' => 'bg-blue-100 text-blue-800'],
+                        'approved_by_admin', 'approved' => ['label' => '✓ Lolos Kuota · Surat Rekomendasi Terbit', 'class' => 'bg-emerald-100 text-emerald-800'],
+                        'assessed_by_reviewer' => ['label' => 'Sudah Dinilai Tim Penilai (Menunggu Pemeringkatan Admin)', 'class' => 'bg-violet-100 text-violet-800'],
+                        'verified_by_dosen' => ['label' => 'Lolos Dosen PA · Menunggu Tim Penilai', 'class' => 'bg-blue-100 text-blue-800'],
                         'rejected_by_dosen' => ['label' => '✕ Ditolak Dosen PA', 'class' => 'bg-rose-100 text-rose-800'],
-                        'rejected_by_admin', 'rejected' => ['label' => '✕ Ditolak Admin Fakultas', 'class' => 'bg-rose-100 text-rose-800'],
+                        'rejected_by_admin', 'rejected' => ['label' => '✕ Tidak Lolos Kuota / Ditolak Admin', 'class' => 'bg-rose-100 text-rose-800'],
                         default => ['label' => 'Menunggu Verifikasi Dosen PA', 'class' => 'bg-amber-100 text-amber-800'],
                     };
 
-                    $appNotes = $application->admin_notes ?: ($application->dosen_notes ?: ($application->notes ?? null));
+                    $appNotes = $application->admin_notes ?: ($application->reviewer_notes ?: ($application->dosen_notes ?: ($application->notes ?? null)));
                 @endphp
 
                 <div class="border border-slate-200/80 rounded-2xl p-5 bg-slate-50/50">
@@ -417,13 +429,13 @@
                         </span>
                     </div>
 
-                    <!-- Step Tracker 3 Tahap -->
-                    <div class="pt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Step Tracker 4 Tahap -->
+                    <div class="pt-5 grid grid-cols-1 md:grid-cols-4 gap-4">
                         <div class="flex items-start gap-3">
                             <div class="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0">✓</div>
                             <div>
-                                <p class="text-xs font-bold text-slate-800">1. Unggah Berkas</p>
-                                <p class="text-[11px] text-slate-400">Permohonan & dokumen persyaratan terkirim</p>
+                                <p class="text-xs font-bold text-slate-800">1. Unggah 4 Berkas</p>
+                                <p class="text-[11px] text-slate-400">Permohonan &amp; dokumen persyaratan terkirim</p>
                             </div>
                         </div>
 
@@ -432,28 +444,46 @@
                                 {{ $step2Done ? '✓' : ($isRejectedByDosen ? '!' : '2') }}
                             </div>
                             <div>
-                                <p class="text-xs font-bold text-slate-800">2. Verifikasi Dosen PA</p>
+                                <p class="text-xs font-bold text-slate-800">2. Validasi Dosen PA</p>
                                 <p class="text-[11px] text-slate-400">
-                                    {{ $step2Done ? 'Disetujui oleh Dosen PA' : ($isRejectedByDosen ? 'Ditolak oleh Dosen PA' : 'Menunggu pemeriksaan Dosen PA') }}
+                                    {{ $step2Done ? 'KHS & pernyataan valid' : ($isRejectedByDosen ? 'Ditolak oleh Dosen PA' : 'Menunggu pemeriksaan Dosen PA') }}
                                 </p>
                             </div>
                         </div>
 
                         <div class="flex items-start gap-3">
-                            <div class="w-7 h-7 rounded-full {{ $step3Done ? 'bg-emerald-600 text-white' : ($isRejectedByAdmin ? 'bg-rose-600 text-white' : ($status === 'verified_by_dosen' ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-600')) }} flex items-center justify-center text-xs font-bold shrink-0">
-                                {{ $step3Done ? '✓' : ($isRejectedByAdmin ? '!' : '3') }}
+                            <div class="w-7 h-7 rounded-full {{ $step3Done ? 'bg-emerald-600 text-white' : ($status === 'verified_by_dosen' ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-600') }} flex items-center justify-center text-xs font-bold shrink-0">
+                                {{ $step3Done ? '✓' : '3' }}
                             </div>
                             <div>
-                                <p class="text-xs font-bold text-slate-800">3. Verifikasi Subbag MIPA</p>
+                                <p class="text-xs font-bold text-slate-800">3. Penilaian Tim Penilai</p>
                                 <p class="text-[11px] text-slate-400">
                                     @if($step3Done)
+                                        Skor Akhir: {{ number_format((float) $application->final_score, 2) }}
+                                    @elseif($status === 'verified_by_dosen')
+                                        Menunggu penilaian berbobot
+                                    @else
+                                        Penilaian bobot 40/30/30
+                                    @endif
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-3">
+                            <div class="w-7 h-7 rounded-full {{ $step4Done ? 'bg-emerald-600 text-white' : ($isRejectedByAdmin ? 'bg-rose-600 text-white' : ($status === 'assessed_by_reviewer' ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-600')) }} flex items-center justify-center text-xs font-bold shrink-0">
+                                {{ $step4Done ? '✓' : ($isRejectedByAdmin ? '!' : '4') }}
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-slate-800">4. Kuota &amp; Rekomendasi</p>
+                                <p class="text-[11px] text-slate-400">
+                                    @if($step4Done)
                                         Surat rekomendasi resmi diterbitkan
                                     @elseif($isRejectedByAdmin)
-                                        Pengajuan ditolak oleh Admin Fakultas
-                                    @elseif($status === 'verified_by_dosen')
-                                        Menunggu persetujuan & penerbitan rekomendasi Admin
+                                        Tidak lolos kuota / ditolak Admin
+                                    @elseif($status === 'assessed_by_reviewer')
+                                        Menunggu pemeringkatan kuota Admin
                                     @else
-                                        Penerbitan rekomendasi tingkat fakultas
+                                        Pemeringkatan &amp; rekomendasi fakultas
                                     @endif
                                 </p>
                             </div>
@@ -486,7 +516,7 @@
                                 </form>
                             @endif
 
-                            @if($step3Done)
+                            @if($step4Done && $application->recommendation_letter_file)
                                 <a href="{{ route('mahasiswa.pendaftaran.recommendation', $application) }}" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">
                                     Unduh Surat Rekomendasi
                                 </a>
